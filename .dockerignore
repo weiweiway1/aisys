@@ -7,3 +7,8 @@ refs/
 aisys-web/node_modules/
 aisys-web/dist/
 .git/
+# Model containers build with model/ as their own context; application images do not need model assets.
+model/
+图/
+*.tar
+*.tar.gz

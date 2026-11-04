@@ -47,3 +47,8 @@ deploy/.env
 # =========================
 *.pem
 *.key
+# 前端本地环境覆盖
+aisys-web/.env*.local
+
+# 本地模型源码、权重及交付包
+/model/

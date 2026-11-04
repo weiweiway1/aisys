@@ -63,9 +63,9 @@
             <if test="status != null">status = #{status},</if>
             <if test="priority != null">priority = #{priority},</if>
             <if test="assignedNodeId != null">assigned_node_id = #{assignedNodeId},</if>
-            <if test="progress != null">progress = #{progress},</if>
+            <if test="progress != null">progress = GREATEST(COALESCE(progress, 0), #{progress}),</if>
             <if test="errorMessage != null">error_message = #{errorMessage},</if>
-            <if test="startedAt != null">started_at = #{startedAt},</if>
+            <if test="startedAt != null">started_at = COALESCE(started_at, #{startedAt}),</if>
             <if test="completedAt != null">completed_at = #{completedAt},</if>
             updated_at = NOW()
         </set>
@@ -76,10 +76,10 @@
         UPDATE training_task
         <set>
             <if test="status != null">status = #{status},</if>
-            <if test="progress != null">progress = #{progress},</if>
+            <if test="progress != null">progress = GREATEST(COALESCE(progress, 0), #{progress}),</if>
             <if test="errorMessage != null">error_message = #{errorMessage},</if>
             <if test="assignedNodeId != null">assigned_node_id = #{assignedNodeId},</if>
-            <if test="startedAt != null">started_at = #{startedAt},</if>
+            <if test="startedAt != null">started_at = COALESCE(started_at, #{startedAt}),</if>
             <if test="completedAt != null">completed_at = #{completedAt},</if>
             updated_at = NOW()
         </set>

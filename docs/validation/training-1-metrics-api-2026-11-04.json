@@ -1,0 +1,26 @@
+{
+  "code": 0,
+  "message": "success",
+  "data": {
+    "items": [
+      {
+        "id": 1,
+        "taskId": 1,
+        "ts": "2026-11-04T06:06:45.689515Z",
+        "step": 1,
+        "metrics": {
+          "top1_acc": 0.88179,
+          "top5_acc": 0.99964,
+          "val_loss": 0.36958,
+          "train_loss": 0.999
+        }
+      }
+    ],
+    "total": 1,
+    "page": 1,
+    "size": 500,
+    "totalPages": 1
+  },
+  "timestamp": "2026-11-04T06:11:22.297438319Z",
+  "success": true
+}

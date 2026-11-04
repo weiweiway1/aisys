@@ -1,0 +1,185 @@
+{
+  "taskId": 2,
+  "reportId": 20,
+  "status": "completed",
+  "llmModel": "Qwen/Qwen2.5-7B-Instruct",
+  "states": [
+    "generating",
+    "completed"
+  ],
+  "generatedAt": "2026-11-04T12:12:16.036486Z",
+  "context": {
+    "promptVersion": "evaluation-report-v2",
+    "task": {
+      "source": "T2",
+      "id": 2,
+      "name": "yolo第一次评测",
+      "status": "completed",
+      "projectId": null,
+      "benchmarkId": 2,
+      "startedAt": "2026-11-04T05:59:01.139241Z",
+      "completedAt": "2026-11-04T05:59:18.508609Z",
+      "config": null
+    },
+    "project": null,
+    "benchmark": {
+      "source": "B2",
+      "id": 2,
+      "name": "发动机声纹图像评测集",
+      "category": "图像分类",
+      "description": "用于评测发动机声纹图像分类模型的识别效果。",
+      "metricDefinitions": null,
+      "evaluationConfig": null,
+      "supplementaryRequirements": null
+    },
+    "datasets": [
+      {
+        "source": "D2",
+        "versionId": 2,
+        "metadataStatus": "available",
+        "metadata": {
+          "datasetId": 1,
+          "datasetName": "发动机声纹图像数据集",
+          "version": "v1.0",
+          "datasetDescription": "围绕发动机声纹故障的视觉识别任务，构建了可控难度图像基准数据集。数据以发动机母声纹为基础，覆盖“加速/怠速”两种工况，以及活塞敲缸、气门间隙异常、发动机失火和正常状态4类目标，共形成20,000条4096点CSV样本及20,000张对应的512×512时频谱图，每类2500组数据；训练集、验证集和测试集分别包含14,000、3,000和3,000组样本，且各类别严格均衡。数据构建重点不是简单复制母样本，而是在保留真实幅值尺度和基础频谱纹理的前提下，引入随机取窗、时间伸缩、频带扰动、包络调制、均值漂移、彩色噪声及轻微截幅，并针对活塞敲缸、气门异常和失火分别注入稀疏冲击、密集冲击和周期性能量跌落等可解释声纹特征；同时设置10%–15%的相近类别软边界混合和约2%的弱标签样本，使数据既具有稳定可学习规律，又保留真实故障诊断中的类别混淆。时频图统一采用STFT生成，设置512点窗长、128点步长、全局强度归一化和统一magma色图，不添加坐标、标签或水印，防止模型利用非声纹信息完成分类。且适用于YOLO、RCNN和ViT公平对比的发动机视觉声纹基准数据集。",
+          "taskType": "image_classification",
+          "format": "imagenet",
+          "sampleCount": 20000,
+          "rowCount": 20000,
+          "columnInfo": [
+            {
+              "name": "id",
+              "type": "string"
+            },
+            {
+              "name": "file",
+              "type": "string"
+            },
+            {
+              "name": "width",
+              "type": "string"
+            },
+            {
+              "name": "height",
+              "type": "string"
+            },
+            {
+              "name": "annotations",
+              "type": "string"
+            },
+            {
+              "name": "split",
+              "type": "string"
+            }
+          ],
+          "checksum": null,
+          "status": "ready"
+        }
+      }
+    ],
+    "models": [
+      {
+        "source": "M2",
+        "versionId": 2,
+        "metadataStatus": "available",
+        "metadata": {
+          "modelId": 1,
+          "modelName": "yolo",
+          "version": "v1",
+          "modelDescription": "",
+          "taskType": "image_classification",
+          "framework": "Pytorch",
+          "status": "ready",
+          "config": {
+            "imageName": "yolo:v1"
+          },
+          "checksum": "a88bcbcbe2ccae0bc7160155ef228016645a37d00cbc3fb597c412437659a7df"
+        }
+      }
+    ],
+    "results": [
+      {
+        "source": "R4",
+        "id": 4,
+        "modelVersionId": 2,
+        "benchmarkId": 2,
+        "evaluatedSampleCount": null,
+        "overallScores": {
+          "top1_acc": 0.771667,
+          "top5_acc": 1,
+          "speed_inference": 0.9806249383351922,
+          "speed_preprocess": 0.00040456667193211615,
+          "speed_postprocess": 4.808168644861629e-05
+        },
+        "categoryScores": null,
+        "completedAt": "2026-11-04T05:59:18.507074Z",
+        "detailFileRecorded": false
+      }
+    ],
+    "analysisChecklist": {
+      "R4": [
+        "top1_acc",
+        "top5_acc",
+        "speed_inference",
+        "speed_preprocess",
+        "speed_postprocess"
+      ]
+    },
+    "requiredFindings": [
+      {
+        "title": "R4 指标解读",
+        "metrics": [
+          "top1_acc",
+          "top5_acc",
+          "speed_inference",
+          "speed_preprocess",
+          "speed_postprocess"
+        ],
+        "evidence": [
+          "R4"
+        ],
+        "text": "Top-1 衡量首选类别预测的正确性，业务是否接受需要项目验收标准；不能无基线地评价高低。Top-5 衡量真实标签在前五候选中的覆盖情况，不能替代 Top-1，也不能据此判断过拟合或泛化能力。speed_inference 是运行性能字段。按原始记录展示；若未给单位、硬件及批量条件，无法判断绝对快慢，不可添加秒/毫秒/FPS。speed_preprocess 是运行性能字段。按原始记录展示；若未给单位、硬件及批量条件，无法判断绝对快慢，不可添加秒/毫秒/FPS。speed_postprocess 是运行性能字段。按原始记录展示；若未给单位、硬件及批量条件，无法判断绝对快慢，不可添加秒/毫秒/FPS。实际评测样本数未记录，无法确认评测覆盖规模；数据集登记规模不能替代该数值。"
+      }
+    ],
+    "subtasks": [
+      {
+        "source": "S2",
+        "id": 2,
+        "modelVersionId": 2,
+        "status": "completed",
+        "error": null,
+        "startedAt": "2026-11-04T05:59:12.255473Z",
+        "completedAt": "2026-11-04T05:59:18.507074Z"
+      }
+    ],
+    "dataSources": [
+      "evaluation_task",
+      "project (tenant scoped)",
+      "benchmark",
+      "evaluation_result",
+      "evaluation_subtask",
+      "model version API (current metadata)",
+      "dataset version API (current metadata)"
+    ],
+    "limitations": [
+      "任务未关联项目，项目业务目标和验收要求未提供。",
+      "未配置结构化指标定义/验收阈值，不能认定达标或可部署。",
+      "数据集登记样本量和 rowCount 不等于本次实际评测样本数；各模型样本数不得相加为独立样本量。",
+      "R4 未记录有效实际样本数，不能用数据集总量替代或计算错误样本数。",
+      "R4 无类别/分组指标，无法定位特定类别的弱项。"
+    ],
+    "decisionPolicy": "本报告提供评测分析，不自动批准部署；未提供验收阈值/实际样本量/独立评测划分时结论为证据不足。"
+  },
+  "contentMd": "# yolo第一次评测 — 评测分析报告\n\n## 一、项目与评测概况\n\n| 项目 | 记录值 |\n| --- | --- |\n| 任务 | yolo第一次评测 |\n| 执行状态 | completed |\n| 开始时间（UTC） | 2026-11-04T05:59:01.139241Z |\n| 完成时间（UTC） | 2026-11-04T05:59:18.508609Z |\n| 所属项目 | 未提供 |\n| 项目说明 | 未提供 |\n| 测评集 | 发动机声纹图像评测集 |\n| 测评集说明 | 用于评测发动机声纹图像分类模型的识别效果。 |\n\n### 模型版本\n\n| 来源 | 模型 / 版本 | 任务类型 | 框架 | 模型说明 |\n| --- | --- | --- | --- | --- |\n| M2 | yolo / v1 | image_classification | Pytorch | 未提供 |\n\n### 数据集版本\n\n| 来源 | 数据集 / 版本 | 类型 / 格式 | 登记样本量 | 数据集说明 |\n| --- | --- | --- | --- | --- |\n| D2 | 发动机声纹图像数据集 / v1.0 | image_classification / imagenet | 20000 | 围绕发动机声纹故障的视觉识别任务，构建了可控难度图像基准数据集。数据以发动机母声纹为基础，覆盖“加速/怠速”两种工况，以及活塞敲缸、气门间隙异常、发动机失火和正常状态4类目标，共形成20,000条4096点CSV样本及20,000张对应的512×512时频谱图，每类2500组数据；训练集、验证集和测试集分别包含14,000、3,000和3,000组样本，且各类别严格均衡。数据构建重点不是简单复制母样本，而是在保留真实幅值尺度和基础频谱纹理的前提下，引入随机取窗、时间伸缩、频带扰动、包络调制、均值漂移、彩色噪声及轻微截幅，并针对活塞敲缸、气门异常和失火分别注入稀疏冲击、密集冲击和周期性能量跌落等可解释声纹特征；同时设置10%–15%的相近类别软边界混合和约2%的弱标签样本，使数据既具有稳定可学习规律，又保留真实故障诊断中的类别混淆。时频图统一采用STFT生成，设置512点窗长、128点步长、全局强度归一化和统一magma色图，不添加坐标、标签或水印，防止模型利用非声纹信息完成分类。且适用于YOLO、RCNN和ViT公平对比的发动机视觉声纹基准数据集。 |\n\n登记样本量与本次实际评测样本数分别展示；缺失值不作推算。版本说明为生成报告时读取的元数据。\n\n## 二、评测指标与事实\n\n| 结果来源 | 模型版本 ID | 实际评测样本数 | 指标 | 原始值 |\n| --- | --- | --- | --- | --- |\n| R4 | 2 | 未提供 | top1_acc | 0.771667（77.1667%） |\n| R4 | 2 | 未提供 | top5_acc | 1（100%） |\n| R4 | 2 | 未提供 | speed_inference | 0.9806249383351922 |\n| R4 | 2 | 未提供 | speed_preprocess | 4.0456667193211615E-4 |\n| R4 | 2 | 未提供 | speed_postprocess | 4.808168644861629E-5 |\n\n### 数据局限\n\n- 任务未关联项目，项目业务目标和验收要求未提供。\n- 未配置结构化指标定义/验收阈值，不能认定达标或可部署。\n- 数据集登记样本量和 rowCount 不等于本次实际评测样本数；各模型样本数不得相加为独立样本量。\n- R4 未记录有效实际样本数，不能用数据集总量替代或计算错误样本数。\n- R4 无类别/分组指标，无法定位特定类别的弱项。\n\n## 三、总体判断与指标解读\n\n本次评测展示了模型在发动机声纹图像分类任务上的表现，但缺乏项目验收标准和结构化指标定义，因此无法直接评价其是否达标或可部署。评测样本数未记录，数据集登记规模不能替代该数值。 [R4、B2、D2、M2]\n\n### R4 指标解读\n\nTop-1 衡量首选类别预测的正确性，实际记录的 Top-1 准确率为 77.17%，但业务是否接受需要项目验收标准。Top-5 衡量真实标签在前五候选中的覆盖情况，实际记录的 Top-5 准确率为 100%，这并不能替代 Top-1 的准确性，也不能据此判断过拟合或泛化能力。speed_inference 是运行性能字段，实际记录的值为 0.9806，按原始记录展示；若未给单位、硬件及批量条件，无法判断绝对快慢，不可添加秒/毫秒/FPS。speed_preprocess 是运行性能字段，实际记录的值为 4.0456667193211615E-4，按原始记录展示；若未给单位、硬件及批量条件，无法判断绝对快慢，不可添加秒/毫秒/FPS。speed_postprocess 是运行性能字段，实际记录的值为 4.808168644861629E-5，按原始记录展示；若未给单位、硬件及批量条件，无法判断绝对快慢，不可添加秒/毫秒/FPS。实际评测样本数未记录，无法确认评测覆盖规模；数据集登记规模不能替代该数值。 [R4]\n\n## 四、风险与证据缺口\n\n### 风险/缺口\n\n缺乏项目验收标准和结构化指标定义，导致无法直接评价模型是否达标或可部署。数据集登记样本量和 rowCount 不等于本次实际评测样本数，且 R4 未记录有效实际样本数，无法用数据集总量替代或计算错误样本数。R4 无类别/分组指标，无法定位特定类别的弱项。 [B2、D2、R4]\n\n## 五、建议与验证计划\n\n### P1 · 确定项目验收标准和结构化指标定义\n\n依据：本次评测缺乏项目验收标准和结构化指标定义，无法直接评价模型是否达标或可部署。 [B2、D2]\n\n验证方法：通过项目验收标准和结构化指标定义来验证模型性能\n\n### P2 · 记录实际评测样本数\n\n依据：实际评测样本数未记录，无法确认评测覆盖规模。 [R4、D2]\n\n验证方法：记录实际评测样本数并确保与数据集登记规模区分\n\n### P3 · 增加类别/分组指标\n\n依据：R4 无类别/分组指标，无法定位特定类别的弱项。 [R4]\n\n验证方法：增加类别/分组指标以评估特定类别的性能\n\n## 六、结论\n\n本次评测展示了模型在发动机声纹图像分类任务上的表现，但缺乏项目验收标准和结构化指标定义，因此无法直接评价其是否达标或可部署。实际评测样本数未记录，数据集登记规模不能替代该数值。建议确定项目验收标准和结构化指标定义，记录实际评测样本数，并增加类别/分组指标以进一步评估模型性能。 [R4、B2、D2、M2]\n\n本报告用于评测分析，不构成自动部署批准；上线条件需要按项目验收要求另行确认。\n\n### 证据索引\n\n- T2：task\n- B2：benchmark\n- M2：models\n- D2：datasets\n- R4：results\n- S2：subtasks\n\n*AISys 自动生成 · 提示词版本 evaluation-report-v2*\n",
+  "qualityAcceptance": "accepted for task 2 after automated checks and manual review",
+  "unitTestsPassed": 42,
+  "checks": [
+    "Model and dataset metadata available",
+    "Actual sample count remains explicitly missing",
+    "All 5 metrics covered",
+    "No unsupported overfitting attribution",
+    "No invented runtime units",
+    "Duplicate regeneration requests coalesced",
+    "Markdown and Word download APIs verified"
+  ]
+}

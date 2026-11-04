@@ -22,6 +22,7 @@ public class EvaluationCommandMessage extends BaseMessage {
     private String metricsConfig;    // JSON 字符串
     private String evalConfig;       // JSON 字符串
     private Map<String, Object> params;
+    private Map<String, String> env;
     // ——「每个模型是一个容器」：评测同样以容器方式执行（与训练同一套机制）——
     private String taskType = "EVALUATION";
     private Long tenantId;
@@ -53,6 +54,8 @@ public class EvaluationCommandMessage extends BaseMessage {
     public String getEvalConfig() { return evalConfig; }
     public void setEvalConfig(String evalConfig) { this.evalConfig = evalConfig; }
     public Map<String, Object> getParams() { return params; }
+    public Map<String, String> getEnv() { return env; }
+    public void setEnv(Map<String, String> env) { this.env = env; }
     public void setParams(Map<String, Object> params) { this.params = params; }
     public String getTaskType() { return taskType; }
     public void setTaskType(String taskType) { this.taskType = taskType; }

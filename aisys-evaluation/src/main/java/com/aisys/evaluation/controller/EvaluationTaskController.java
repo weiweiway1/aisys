@@ -147,6 +147,7 @@ public class EvaluationTaskController {
             throw new com.aisys.common.core.exception.BusinessException(
                 com.aisys.evaluation.constant.EvaluationErrorCode.EVALUATION_TASK_NOT_FOUND);
         }
+        taskService.getById(id); // 提交前校验任务存在且属于当前租户。
         reportService.generateReportAsync(id, force, tenantId);
         return ApiResponse.success();
     }

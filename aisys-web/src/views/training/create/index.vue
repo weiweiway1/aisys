@@ -24,6 +24,10 @@ const modelVersionOptions = ref<Array<{
   label: string;
   imageName?: string;
   imageTarRelPath?: string;
+  defaultImageSize?: number;
+  defaultBatchSize?: number;
+  defaultMemoryMB?: number;
+  maxGpuCount?: number;
   type?: string;
 }>>([]);
 const datasetVersionOptions = ref<Array<{
@@ -39,6 +43,7 @@ const form = reactive({
   modelVersionId: "" as number | string | "",
   datasetVersionId: "" as number | string | "",
   epochs: 1,
+  batchSize: 16,
   imgsz: 64,
   gpuCount: 0,
   cpu: 2,
@@ -68,6 +73,10 @@ const filteredDatasetOptions = computed(() => {
 
 /** 切换模型后，若当前数据集不在过滤集内则重置（避免类型不一致的组合） */
 const onModelChange = () => {
+  form.imgsz = selectedModel.value?.defaultImageSize ?? 64;
+  form.batchSize = selectedModel.value?.defaultBatchSize ?? 16;
+  form.memoryMB = selectedModel.value?.defaultMemoryMB ?? 2048;
+  form.gpuCount = Math.min(form.gpuCount, selectedModel.value?.maxGpuCount ?? 8);
   if (form.datasetVersionId && !filteredDatasetOptions.value.some(d => d.datasetVersionId === form.datasetVersionId)) {
     form.datasetVersionId = "";
   }
@@ -90,6 +99,10 @@ async function loadModelVersions() {
           label: `${m.name}-${v.version}`,
           imageName: cfg.imageName,
           imageTarRelPath: v.storagePath,
+          defaultImageSize: cfg.defaultImageSize,
+          defaultBatchSize: cfg.defaultBatchSize,
+          defaultMemoryMB: cfg.defaultMemoryMB,
+          maxGpuCount: cfg.maxGpuCount,
           type: m.type // 模型任务类型（与数据集 taskType 一致）
         });
       }
@@ -152,7 +165,7 @@ const submit = async () => {
         modelVersionId: Number(form.modelVersionId),
         datasetVersionId: Number(form.datasetVersionId),
         containerSpec,
-        hyperparameters: { epochs: Number(form.epochs), imgsz: Number(form.imgsz) },
+        hyperparameters: { epochs: Number(form.epochs), batch_size: Number(form.batchSize), ...(mv.type === "image_classification" || mv.type === "object_detection" ? { imgsz: Number(form.imgsz) } : {}) },
         resourceSpec: {
           gpuCount: Number(form.gpuCount),
           cpu: Number(form.cpu),
@@ -209,17 +222,21 @@ onMounted(() => {
           <el-input-number v-model="form.epochs" :min="1" :max="1000" />
           <span class="ml-2 text-xs text-gray-400">完整遍历数据集的次数，建议 50~300</span>
         </el-form-item>
-        <el-form-item label="图像尺寸">
+        <el-form-item v-if="selectedModel?.type === 'image_classification' || selectedModel?.type === 'object_detection'" label="图像尺寸">
           <el-input-number v-model="form.imgsz" :min="32" :max="1024" :step="32" />
           <span class="ml-2 text-xs text-gray-400">imgsz，CPU 建议 64，GPU 可用 320/640</span>
         </el-form-item>
+        <el-form-item label="批大小">
+          <el-input-number v-model="form.batchSize" :min="1" :max="4096" />
+          <span class="ml-2 text-xs text-gray-400">显存或内存不足时降低批大小</span>
+        </el-form-item>
         <el-form-item label="GPU 数">
-          <el-input-number v-model="form.gpuCount" :min="0" :max="8" />
-          <span class="ml-2 text-xs text-gray-400">无 GPU 则填 0（使用 CPU 训练）</span>
+          <el-input-number v-model="form.gpuCount" :min="0" :max="selectedModel?.maxGpuCount ?? 8" />
+          <span class="ml-2 text-xs text-gray-400">0 使用 CPU；GPU 训练需要模型镜像和节点支持 CUDA</span>
         </el-form-item>
         <el-form-item label="CPU 核">
           <el-input-number v-model="form.cpu" :min="1" :max="64" />
-          <span class="ml-2 text-xs text-gray-400">建议 2~4 核</span>
+          <span class="ml-2 text-xs text-gray-400">GPU 训练仍需 CPU 读取及预处理数据，建议 2~4 核</span>
         </el-form-item>
         <el-form-item label="内存限制">
           <div class="flex items-center gap-3 w-full">

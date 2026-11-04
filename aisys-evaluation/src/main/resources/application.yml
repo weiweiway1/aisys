@@ -55,13 +55,8 @@ aisys:
   outbox:
     enabled: true           # 评测生产 task.command 事件
     poll-interval-ms: 3000
-  # ==================== LLM 配置,优先读取外部.env====================
-  # URL 必填；API Key 可选（本地部署模型如 Ollama/vLLM 通常不需要）
-  llm:
-    url: ${LLM_URL:http://host.docker.internal:11434/api/generate}                                # 例: https://api.openai.com 或 http://localhost:11434 (Ollama)
-    api-key: ${LLM_API_KEY:}                        # 可选，本地模型留空即可
-    model: ${LLM_MODEL:"qwen2:latest"}               # 模型名称
-    timeout-seconds: ${LLM_TIMEOUT_SECONDS:120}      # 超时秒数
+  # 模型参数统一放在外部 deploy/config/llm.yml，由 Compose 的
+  # SPRING_CONFIG_ADDITIONAL_LOCATION 加载；API Key 从 deploy/.env 注入。
 
 management:
   endpoints:

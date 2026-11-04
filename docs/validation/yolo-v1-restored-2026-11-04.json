@@ -1,0 +1,16 @@
+{
+  "action": "User requested removal of v1-fix1 and return to v1",
+  "timestamp": "2026-11-04T06:14:33.836652+00:00",
+  "modelId": 1,
+  "activeVersion": {
+    "id": 2,
+    "version": "v1",
+    "status": "ready",
+    "image": "yolo:v1",
+    "imageId": "sha256:1fbac2c59ec3f278a975b7d01ee0c1d8f09dd221dceff95c9fd98f077a2904a2"
+  },
+  "deletedVersionId": 3,
+  "deletedObject": "models/1/v1-fix1/model.bin",
+  "historicalTask3": "Deleted at user request, including subtasks, results, report, and released resource allocation.",
+  "scope": "Platform version and runtime artifacts; source changes and earlier backend fixes retained."
+}

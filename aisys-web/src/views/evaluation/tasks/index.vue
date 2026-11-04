@@ -116,6 +116,19 @@ const columns: TableColumnList = [
     }
   },
   {
+    label: "失败原因",
+    minWidth: 240,
+    cellRenderer: ({ row }) => {
+      const errors = (row.subtasks ?? []).filter(task => task.errorMessage);
+      const labels = versionLabelMap();
+      return errors.length
+        ? h("div", { style: "white-space:pre-wrap;overflow-wrap:anywhere;max-height:160px;overflow:auto;color:var(--el-color-danger)" },
+            errors.map(task => h("div", { key: task.id },
+              `${labels.get(task.modelVersionId) || `模型版本 #${task.modelVersionId}`}: ${task.errorMessage}`)))
+        : "-";
+    }
+  },
+  {
     label: "创建时间",
     prop: "createdAt",
     width: 180,
@@ -150,7 +163,6 @@ const columns: TableColumnList = [
             loading: startLoading.value === row.id,
             disabled:
               row.status?.toUpperCase() === "RUNNING" ||
-              row.status?.toUpperCase() === "PENDING" ||
               row.status?.toUpperCase() === "QUEUED",
             icon: useRenderIcon(VideoPlay),
             onClick: () => handleStart(row)

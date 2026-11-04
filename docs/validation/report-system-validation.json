@@ -1,0 +1,46 @@
+{
+  "sharedPipeline": [
+    "EvaluationReportServiceImpl",
+    "ReportEvidenceService",
+    "ReportAnalysisPlanner",
+    "ReportPromptEngine",
+    "LlmClient"
+  ],
+  "promptVersion": "evaluation-report-v4",
+  "promptSha256": "85bbde8b4f8df79be55df40524de175def5159127579bffe55117567e0d4ccd3",
+  "benchmarkSupplement": "benchmark.prompt_template used as supplementaryRequirements",
+  "noTaskIdOrModelNameSpecificBranch": true,
+  "backendTestsPassed": 60,
+  "browserStates": {
+    "status": "passed",
+    "checks": [
+      "loading visible during request",
+      "old failure ignored while new generation queued",
+      "generating -> completed",
+      "new backend failure shown with reason",
+      "one submission per click",
+      "runtime units not invented",
+      "markdown table columns rendered",
+      "HTML in report escaped"
+    ],
+    "posts": 2
+  },
+  "frontendBuild": "passed",
+  "wholeWorkspaceTypecheck": "Existing errors remain in unrelated dataset, leaderboard, task, and training pages. No errors remain in evaluation/report/index.vue.",
+  "outputFallback": "LLM is asked to correct invalid content once; after another rejection, the same-evidence system draft is validated and used. Provider connection failures remain failed.",
+  "actualProductionUi": "generation loading -> completed verified with the real LLM workflow; final table columns and associated model name verified",
+  "latestReport": {
+    "taskId": 4,
+    "reportId": 30,
+    "originalTaskId": 2,
+    "originalReportId": 20,
+    "originalReportUnchanged": true
+  },
+  "sequenceFixtures": [
+    "LSTM forecasting MAE/RMSE with declared units and per-sequence timing",
+    "LSTM sequence classification without invented Top-5",
+    "architecture rename LSTM -> GRU preserves metric logic",
+    "custom sequence metric with configured definition"
+  ],
+  "sequenceValidationScope": "Synthetic fixtures verify evidence assembly, prompt composition, validation, and rendering; no real LSTM performance evaluation is claimed."
+}

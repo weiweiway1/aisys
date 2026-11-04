@@ -106,6 +106,7 @@
             <if test="osInfo != null">os_info = #{osInfo},</if>
             <if test="cpuInfo != null">cpu_info = #{cpuInfo}::jsonb,</if>
             <if test="gpuInfo != null">gpu_info = #{gpuInfo}::jsonb,</if>
+            <if test="labels != null">labels = #{labels}::jsonb,</if>
             <if test="totalMemory != null">total_memory = #{totalMemory},</if>
             <if test="totalDisk != null">total_disk = #{totalDisk},</if>
             <if test="lastHeartbeatAt != null">last_heartbeat_at = #{lastHeartbeatAt},</if>

@@ -15,12 +15,12 @@ import (
 
 // Agent 运行体（DDD 7.1）。
 type Agent struct {
-	cfg      *Config
-	exec     *Executor
-	mu       sync.Mutex
-	conn     *websocket.Conn
-	tasks    map[int64]bool // 运行中 taskId
-	tasksMu  sync.Mutex
+	cfg     *Config
+	exec    *Executor
+	mu      sync.Mutex
+	conn    *websocket.Conn
+	tasks   map[int64]bool // 运行中 taskId
+	tasksMu sync.Mutex
 }
 
 func NewAgent(cfg *Config) *Agent {
@@ -29,6 +29,11 @@ func NewAgent(cfg *Config) *Agent {
 
 // register：enrollment token → agentId + agentToken（DDD 4.1.2 Agent 引导）。
 func register(cfg *Config) (string, string, error) {
+	gpus := discoverGPUs(cfg)
+	gpuType := "none"
+	if len(gpus) > 0 {
+		gpuType = gpus[0].Model
+	}
 	body := map[string]any{
 		"agentId":      cfg.AgentId,
 		"nodeName":     cfg.NodeName,
@@ -37,10 +42,10 @@ func register(cfg *Config) (string, string, error) {
 		"osInfo":       runtime.GOOS + "/" + runtime.GOARCH,
 		"enrollToken":  cfg.EnrollToken,
 		"cpuInfo":      map[string]any{"model": readRealCPUModel(), "cores": runtime.NumCPU(), "threads": runtime.NumCPU()},
-		"gpuInfo":      []any{},
+		"gpuInfo":      gpus,
 		"totalMemory":  readRealMemory(),
 		"totalDisk":    pickDisk(cfg.TotalDiskBytes),
-		"labels":       map[string]string{"region": "sim", "gpu_type": "none", "simulated": "true"},
+		"labels":       map[string]string{"region": "local", "gpu_type": gpuType, "simulated": "false"},
 	}
 	resp, code, err := httpJSON("POST", "http://"+cfg.PlatformAddr+"/api/v1/agent/register", body)
 	if err != nil {
@@ -79,10 +84,10 @@ func (a *Agent) heartbeat() {
 	running := len(a.tasks)
 	a.tasksMu.Unlock()
 	body := map[string]any{
-		"agentId":     a.cfg.AgentId,
-		"agentToken":  a.cfg.AgentToken,
-		"nodeName":    a.cfg.NodeName,
-		"status":      "online",
+		"agentId":      a.cfg.AgentId,
+		"agentToken":   a.cfg.AgentToken,
+		"nodeName":     a.cfg.NodeName,
+		"status":       "online",
 		"runningTasks": running,
 	}
 	_, code, err := httpJSON("POST", "http://"+a.cfg.PlatformAddr+"/api/v1/agent/heartbeat", body)

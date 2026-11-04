@@ -44,6 +44,12 @@
         WHERE id = #{id} AND tenant_id = #{tenantId}
     </select>
 
+    <select id="selectByIdAndTenantForUpdate" resultMap="TaskMap">
+        SELECT <include refid="cols"/> FROM evaluation_task
+        WHERE id = #{id} AND tenant_id = #{tenantId}
+        FOR UPDATE
+    </select>
+
     <select id="selectPage" resultMap="TaskMap">
         SELECT <include refid="cols"/> FROM evaluation_task
         WHERE tenant_id = #{tenantId}

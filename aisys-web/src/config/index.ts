@@ -3,7 +3,7 @@ import type { App } from "vue";
 
 const DEFAULT_PLATFORM_CONFIG: PlatformConfigs = {
   Version: "7.0.0",
-  Title: "Pure",
+  Title: "算法一体化评测平台",
   FixedHeader: true,
   HiddenSideBar: false,
   MultiTagsCache: false,

@@ -10,10 +10,9 @@ ENV npm_config_registry=https://registry.npmmirror.com
 RUN corepack enable
 COPY aisys-web/package.json aisys-web/pnpm-lock.yaml aisys-web/pnpm-workspace.yaml ./
 RUN echo "registry=https://registry.npmmirror.com" > .npmrc
-RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --no-frozen-lockfile
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --frozen-lockfile
 COPY aisys-web/ ./
 RUN pnpm build
-COPY docker/web/platform-config.default.json /app/dist/platform-config.json
 
 FROM nginx:1.27-alpine
 
@@ -22,8 +21,12 @@ RUN sed -i 's/dl-cdn.alpinelinux.org/mirrors.aliyun.com/g' /etc/apk/repositories
     apk add --no-cache jq
 
 COPY --from=build /app/dist /usr/share/nginx/html
-COPY docker/web/docker-entrypoint.d/99-platform-config.sh /docker-entrypoint.d/99-platform-config.sh
+COPY aisys-web/docker/docker-entrypoint.d/99-platform-config.sh /docker-entrypoint.d/99-platform-config.sh
 RUN chmod +x /docker-entrypoint.d/99-platform-config.sh
-COPY deploy/nginx/web.conf /etc/nginx/conf.d/default.conf
+ENV API_UPSTREAM=http://gateway:8080 \
+    S3_UPSTREAM=http://seaweedfs:8333 \
+    S3_SIGNED_HOST=seaweedfs:8333 \
+    NGINX_ENVSUBST_FILTER="^(API_UPSTREAM|S3_UPSTREAM|S3_SIGNED_HOST)$"
+COPY aisys-web/docker/default.conf.template /etc/nginx/templates/default.conf.template
 
 EXPOSE 80

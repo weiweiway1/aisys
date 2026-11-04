@@ -1,0 +1,14 @@
+{
+  "status": "passed",
+  "checks": [
+    "loading visible during request",
+    "old failure ignored while new generation queued",
+    "generating -> completed",
+    "new backend failure shown with reason",
+    "one submission per click",
+    "runtime units not invented",
+    "markdown table columns rendered",
+    "HTML in report escaped"
+  ],
+  "posts": 2
+}

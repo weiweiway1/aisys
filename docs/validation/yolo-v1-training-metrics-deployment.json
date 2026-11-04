@@ -1,0 +1,109 @@
+{
+  "upload": {
+    "id": 2,
+    "modelId": 1,
+    "version": "v1",
+    "storagePath": "models/1/v1/model.bin",
+    "fileSize": 2072205312,
+    "checksum": "a88bcbcbe2ccae0bc7160155ef228016645a37d00cbc3fb597c412437659a7df",
+    "status": "ready",
+    "config": {
+      "imageName": "yolo:v1"
+    },
+    "createdBy": 1,
+    "createdAt": "2026-11-03T15:55:10.542840Z",
+    "updatedAt": "2026-11-04T12:05:36.192385Z",
+    "modelName": null,
+    "modelDescription": null,
+    "taskType": null,
+    "framework": null
+  },
+  "downloadVerified": true,
+  "imageId": "sha256:654ed324b2549fee503dd9f9697865c34f47cadad7ad7e7fccc978b1a50bae75",
+  "runtimeSource": "model/yoloV3/run_v1.py",
+  "runtimeSourceSha256": "ab0647c2e18492f41dde587593aaeb6bf85c914ed25c3bd572a491ba45cbcae5",
+  "adapterTestsPassed": 14,
+  "packagedRuntimeTestsPassed": 3,
+  "backendChecks": "PostgreSQL progress must not decrease, started_at must remain unchanged; transaction rollback after checks. Training image built and deployed.",
+  "frontend": "Web image built and deployed. Browser task list made five refresh requests; visible progress advanced 39% to 43%.",
+  "typecheck": "Whole-project vue-tsc remains failing on existing diagnostics, including unchanged ElTag typing and chart types; no clean project-wide typecheck claimed.",
+  "recoveredTask2": {
+    "source": "training/2/output/best.pt",
+    "checkpointSha256": "ed0e77c138949d07620c1e5698aae1650e50585c7140c66875aa0f129a1f042d",
+    "data": {
+      "train_metrics": {
+        "metrics/accuracy_top1": 0.85929,
+        "metrics/accuracy_top5": 1.0,
+        "val/loss": 0.35488,
+        "fitness": 0.92964
+      },
+      "train_results": {
+        "epoch": [
+          1,
+          2,
+          3
+        ],
+        "time": [
+          104.601,
+          205.466,
+          306.867
+        ],
+        "train/loss": [
+          1.18624,
+          0.82754,
+          0.70266
+        ],
+        "metrics/accuracy_top1": [
+          0.77393,
+          0.82964,
+          0.85929
+        ],
+        "metrics/accuracy_top5": [
+          1,
+          1,
+          1
+        ],
+        "val/loss": [
+          0.5901,
+          0.42757,
+          0.35488
+        ],
+        "lr/pg0": [
+          0.000415905,
+          0.000557711,
+          0.00028322
+        ],
+        "lr/pg1": [
+          0.000415905,
+          0.000557711,
+          0.00028322
+        ],
+        "lr/pg2": [
+          0.000415905,
+          0.000557711,
+          0.00028322
+        ]
+      }
+    },
+    "timestampMeaning": "Recovered rows use completed_at, not estimated original epoch timestamps."
+  },
+  "followup": {
+    "changes": [
+      "Cap training metric progress below 100",
+      "Disable repeatedly restarting chart animation",
+      "Resize chart with its container",
+      "Retain distinct epochs inside downsampling window"
+    ],
+    "verificationTaskId": 5
+  },
+  "finalBackendRegressionTestsPassed": 1,
+  "finalRuntimeRegressionPassed": true,
+  "browserFinal": {
+    "taskId": 5,
+    "status": "completed",
+    "progress": 100,
+    "pointsPerSeries": 2,
+    "animation": false,
+    "screenshot": "docs/validation/yolo-v1-training-completed.png"
+  }
+}

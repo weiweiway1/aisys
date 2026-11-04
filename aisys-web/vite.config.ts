@@ -10,29 +10,40 @@ import {
 } from "./build/utils";
 
 export default async ({ mode }: ConfigEnv): Promise<UserConfigExport> => {
+  const env = loadEnv(mode, root);
   const { VITE_CDN, VITE_PORT, VITE_COMPRESSION, VITE_PUBLIC_PATH } =
-    wrapperEnv(loadEnv(mode, root));
+    wrapperEnv(env);
   return {
     base: VITE_PUBLIC_PATH,
     root,
     resolve: {
       alias
     },
-    // 服务端渲染
+    // 前端开发服务器
     server: {
       // 端口号
       port: VITE_PORT,
       host: "0.0.0.0",
+      strictPort: true,
       // 本地跨域代理：开发期将 /api 与 /ws 转发到网关（DDD 前端↔gateway）
       proxy: {
         "/api": {
-          target: process.env.VITE_API_TARGET || "http://localhost:8080",
+          target: env.VITE_API_TARGET || "http://localhost:8080",
           changeOrigin: true
         },
         "/ws": {
-          target: process.env.VITE_API_TARGET || "http://localhost:8080",
+          target: env.VITE_API_TARGET || "http://localhost:8080",
           changeOrigin: true,
           ws: true
+        },
+        "/s3-upload": {
+          target: env.VITE_S3_TARGET || "http://localhost:8333",
+          changeOrigin: false,
+          rewrite: path => path.replace(/^\/s3-upload/, ""),
+          // S3 签名包含 Host，连接地址与签名 Host 可以不同。
+          headers: {
+            Host: env.VITE_S3_SIGNED_HOST || "seaweedfs:8333"
+          }
         }
       },
       // 预热文件以提前转换和缓存结果，降低启动期间的初始页面加载时长并防止转换瀑布

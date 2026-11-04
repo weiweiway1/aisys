@@ -1,11 +1,7 @@
 package main
 
 import (
-	"archive/tar"
-	"archive/zip"
 	"bufio"
-	"bytes"
-	"compress/gzip"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -67,6 +63,8 @@ func (e *Executor) Run(cmd *Command, agent *Agent) {
 
 	if cmd.ImageTarUrl != "" {
 		e.runModelContainer(cmd, agent)
+	} else if strings.EqualFold(cmd.TaskType, "EVALUATION") {
+		e.reportTerminal(agent, cmd, "failed", "", "评测缺少模型镜像，禁止使用模拟分数")
 	} else {
 		e.runSim(cmd, agent)
 	}
@@ -115,18 +113,31 @@ func (e *Executor) runModelContainer(cmd *Command, agent *Agent) {
 
 	// 任务工作目录（dataset 挂载 + output 落盘）：基址 WorkDir 必须与宿主共享（compose bind mount），
 	// 否则经宿主 docker.sock 拉起的容器其 -v 绑定路径在宿主侧不存在 → 容器挂载点为空。
-	workDir := filepath.Join(e.cfg.WorkDir, fmt.Sprintf("aisys-task-%d", cmd.TaskID))
+	if err := os.MkdirAll(e.cfg.WorkDir, 0o755); err != nil {
+		e.reportTerminal(agent, cmd, "failed", "", "创建任务根目录失败: "+err.Error())
+		return
+	}
+	workDir, err := os.MkdirTemp(e.cfg.WorkDir, fmt.Sprintf("aisys-task-%d-", cmd.TaskID))
+	if err != nil {
+		e.reportTerminal(agent, cmd, "failed", "", "创建任务目录失败: "+err.Error())
+		return
+	}
+	defer func() { _ = os.RemoveAll(workDir) }()
 	datasetDir := filepath.Join(workDir, "dataset")
 	outputDir := filepath.Join(workDir, "output")
-	_ = os.MkdirAll(datasetDir, 0o755)
-	_ = os.MkdirAll(outputDir, 0o755)
-	defer func() { _ = os.RemoveAll(workDir) }()
+	for _, dir := range []string{datasetDir, outputDir} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			e.reportTerminal(agent, cmd, "failed", "", "创建任务目录失败: "+err.Error())
+			return
+		}
+	}
 
 	// 下载数据集对象到挂载目录；归档（zip/tar/tar.gz）自动解压，使 data.yaml 等落在 /data/dataset/...
 	// （run.py 会在挂载点含子目录递归查找 data.yaml）。非归档则作为单文件落到 datasetDir/dataset。
 	if cmd.DatasetUrl != "" {
-		if err := downloadAndPrepareDataset(cmd.DatasetUrl, datasetDir); err != nil {
-			log.Printf("[agent] 下载数据集失败 taskId=%d: %v（继续，容器侧可能用合成集）", cmd.TaskID, err)
+		if err := downloadAndPrepareDataset(cmd.DatasetUrl, datasetDir, cmd.Env["AISYS_ZIP_FILENAME_ENCODING"]); err != nil {
+			e.reportTerminal(agent, cmd, "failed", "", "下载/解压数据集失败: "+err.Error())
+			return
 		}
 	}
 
@@ -139,7 +150,11 @@ func (e *Executor) runModelContainer(cmd *Command, agent *Agent) {
 	// 检测数据集格式并选择正确的挂载目录（平台侧处理，模型零感知）：
 	//   - 三分割格式(train/val/test)：根据 taskMode 选择子目录，rw 挂载（Ultralytics 等框架需要写缓存）
 	//   - 扁平 ImageFolder 格式：整体 ro 挂载（安全默认值）
-	effectiveDatasetDir, datasetMode := resolveDatasetMountDir(datasetDir, taskMode)
+	effectiveDatasetDir, datasetMode, err := datasetMountForCommand(datasetDir, taskMode, cmd.Env)
+	if err != nil {
+		e.reportTerminal(agent, cmd, "failed", "", err.Error())
+		return
+	}
 
 	datasetRoRw := ":ro" // 默认只读（扁平格式 / 安全）
 	if datasetMode == "split" {
@@ -187,14 +202,14 @@ func (e *Executor) runModelContainer(cmd *Command, agent *Agent) {
 	if len(cmd.Args) > 0 {
 		args = append(args, cmd.Args...)
 	}
-	e.runDockerAndStream(cmd, agent, imageName, args, true)
+	succeeded := e.runDockerAndStream(cmd, agent, imageName, args, true)
 
 	// 训练产物回传：容器退出后、defer 删除 workDir 之前，把最佳权重 PUT 到平台预签名 URL，
 	// 否则权重文件随 workDir 一起被清理，训练成果无法落盘（仅 TRAINING，平台仅对此下发 outputUploadUrl）。
 	// 不同算法库的权重命名/路径各异（best.pt / best.pth / runs/.../weights/best.pt / model.safetensors），
 	// 用 findBestWeight 扫描整个 /output 挑选权重文件，避免硬编码 best.pt 漏抓。
 	// 落盘 S3 key 固定为 training/{taskId}/output/best.pt（与 resource 预签名 URL 对应），前端按此路径下载。
-	if cmd.OutputUploadUrl != "" {
+	if succeeded && cmd.OutputUploadUrl != "" {
 		best := findBestWeight(outputDir)
 		if best == "" {
 			log.Printf("[agent] 未找到权重文件 taskId=%d（扫描 %s 无 .pt/.pth/.onnx/.safetensors/.bin）", cmd.TaskID, outputDir)
@@ -278,8 +293,9 @@ func (e *Executor) runSim(cmd *Command, agent *Agent) {
 
 // runDockerAndStream：启动容器，流式读 stdout，逐行解析（JSONL 优先，回退 step 行），上报。
 // jsonlMode=true 时按统一脚本 JSONL 协议解析；false 时按旧 step 行解析。
-func (e *Executor) runDockerAndStream(cmd *Command, agent *Agent, image string, args []string, jsonlMode bool) {
+func (e *Executor) runDockerAndStream(cmd *Command, agent *Agent, image string, args []string, jsonlMode bool) bool {
 	dockerCmd := exec.Command("docker", args...)
+	dockerCmd.Env = os.Environ()
 	for k, v := range cmd.Env {
 		dockerCmd.Env = append(dockerCmd.Env, k+"="+v)
 	}
@@ -288,15 +304,15 @@ func (e *Executor) runDockerAndStream(cmd *Command, agent *Agent, image string, 
 	stdout, err := dockerCmd.StdoutPipe()
 	if err != nil {
 		e.reportTerminal(agent, cmd, "failed", "", err.Error())
-		return
+		return false
 	}
 	// 捕获容器 stderr：容器崩溃（import 失败/OOM/CUDA 不匹配/缺 data.yaml）时，stdout 往往无 result 帧，
 	// dockerCmd.Wait() 仅返回 "exit status N"。把 stderr 尾部并入失败上报，便于平台侧诊断。
-	var stderrBuf bytes.Buffer
-	dockerCmd.Stderr = &stderrBuf
+	stderrBuf := &tailBuffer{limit: 16000}
+	dockerCmd.Stderr = stderrBuf
 	if err := dockerCmd.Start(); err != nil {
 		e.reportTerminal(agent, cmd, "failed", "", "启动容器失败（镜像 "+image+" 未加载？）: "+err.Error())
-		return
+		return false
 	}
 	e.mu.Lock()
 	e.procs[cmd.TaskID] = dockerCmd
@@ -314,14 +330,14 @@ func (e *Executor) runDockerAndStream(cmd *Command, agent *Agent, image string, 
 	scanner.Buffer(make([]byte, 0, 64*1024), 64*1024*1024)
 	var result map[string]any
 	for scanner.Scan() {
-		line := cleanLogLine(scanner.Text())
+		line := scanner.Text()
 		if jsonlMode {
 			parsed := e.handleJsonlLine(line, cmd, agent)
 			if parsed != nil {
-				result = parsed
+				result = mergeResult(result, parsed)
 			}
 		} else {
-			agent.send(Report{Type: "log", TaskID: cmd.TaskID, TaskType: cmd.TaskType, Level: "INFO", Message: line})
+			agent.send(Report{Type: "log", TaskID: cmd.TaskID, TaskType: cmd.TaskType, Level: "INFO", Message: cleanLogLine(line)})
 			if strings.HasPrefix(line, "step ") {
 				if m := parseStep(line); m != nil {
 					agent.send(Report{Type: "metrics", TaskID: cmd.TaskID, TaskType: cmd.TaskType, Metrics: m})
@@ -338,31 +354,26 @@ func (e *Executor) runDockerAndStream(cmd *Command, agent *Agent, image string, 
 
 	// scanner 退出可能是 ErrTooLong（单行超 buffer）或读管道错误；之前静默吞掉，
 	// 导致容器后续 stdout 全丢、log/metric/result 帧都不上报。这里暴露出来便于排查。
-	if err := scanner.Err(); err != nil {
-		log.Printf("[agent] stdout scanner 错误 taskId=%d: %v", cmd.TaskID, err)
+	readErr := scanner.Err()
+	if readErr != nil {
+		log.Printf("[agent] stdout scanner 错误 taskId=%d: %v", cmd.TaskID, readErr)
+		// Drain after an oversized line, otherwise Wait can deadlock on a full pipe.
+		_, _ = io.Copy(io.Discard, stdout)
 	}
 
 	err = dockerCmd.Wait()
 	e.mu.Lock()
 	wasStopped := e.stopped[cmd.TaskID]
 	e.mu.Unlock()
-	if err != nil {
-		if wasStopped {
-			e.reportTerminal(agent, cmd, "cancelled", "", "")
-			log.Printf("[agent] 任务 %d 已停止（cancelled）", cmd.TaskID)
-			return
-		}
-		errMsg := err.Error()
-		if tail := tailN(stderrBuf.String(), 4000); tail != "" {
-			errMsg = errMsg + "\n--- container stderr (tail) ---\n" + tail
-		}
-		e.reportTerminal(agent, cmd, "failed", "", errMsg)
-		log.Printf("[agent] 任务 %d 失败: %v stderr=%s", cmd.TaskID, err, tailN(stderrBuf.String(), 1000))
-		return
+	status, errMsg := containerOutcome(result, err, readErr, stderrBuf.String(), wasStopped, jsonlMode)
+	resultJSON := ""
+	if status == "completed" {
+		rbytes, _ := json.Marshal(result)
+		resultJSON = string(rbytes)
 	}
-	rbytes, _ := json.Marshal(result)
-	e.reportTerminal(agent, cmd, "completed", string(rbytes), "")
-	log.Printf("[agent] 任务 %d 完成 result=%s", cmd.TaskID, string(rbytes))
+	e.reportTerminal(agent, cmd, status, resultJSON, errMsg)
+	log.Printf("[agent] 任务 %d 终态=%s error=%s", cmd.TaskID, status, errMsg)
+	return status == "completed"
 }
 
 // handleJsonlLine 解析统一脚本输出的一行 JSON，映射为平台上报帧。返回 result map 当且仅当该行是 result 帧。
@@ -370,16 +381,21 @@ func (e *Executor) handleJsonlLine(line string, cmd *Command, agent *Agent) map[
 	line = strings.TrimSpace(line)
 	if line == "" || line[0] != '{' {
 		// 非 JSON 行：作为日志回传（兼容混合输出）
-		agent.send(Report{Type: "log", TaskID: cmd.TaskID, TaskType: cmd.TaskType, Level: "INFO", Message: line})
+		agent.send(Report{Type: "log", TaskID: cmd.TaskID, TaskType: cmd.TaskType, Level: "INFO", Message: cleanLogLine(line)})
 		return nil
 	}
 	var obj map[string]any
 	if err := json.Unmarshal([]byte(line), &obj); err != nil {
-		agent.send(Report{Type: "log", TaskID: cmd.TaskID, TaskType: cmd.TaskType, Level: "INFO", Message: line})
+		agent.send(Report{Type: "log", TaskID: cmd.TaskID, TaskType: cmd.TaskType, Level: "INFO", Message: cleanLogLine(line)})
 		return nil
 	}
 	switch t, _ := obj["type"].(string); t {
 	case "status":
+		// Terminal status is held until process exit, just like a result frame.
+		status := strings.ToLower(strOr(obj, "status", ""))
+		if status != "running" && status != "pending" && status != "queued" {
+			return obj
+		}
 		agent.send(Report{Type: "status", TaskID: cmd.TaskID, TaskType: cmd.TaskType, Data: obj})
 	case "log":
 		// 不带 Data:obj——resource forwardLog 只读 level/message，Data 会携带未截断的原始 message，
@@ -402,7 +418,7 @@ func (e *Executor) handleJsonlLine(line string, cmd *Command, agent *Agent) map[
 	case "result":
 		return obj
 	default:
-		agent.send(Report{Type: "log", TaskID: cmd.TaskID, TaskType: cmd.TaskType, Level: "INFO", Message: line})
+		agent.send(Report{Type: "log", TaskID: cmd.TaskID, TaskType: cmd.TaskType, Level: "INFO", Message: cleanLogLine(line)})
 	}
 	return nil
 }
@@ -505,9 +521,12 @@ func httpDownload(url, dst string) error {
 	if err != nil {
 		return err
 	}
-	defer f.Close()
-	_, err = io.Copy(f, resp.Body)
-	return err
+	_, copyErr := io.Copy(f, resp.Body)
+	closeErr := f.Close()
+	if copyErr != nil {
+		return copyErr
+	}
+	return closeErr
 }
 
 // uploadFile 以 HTTP PUT 上传文件到预签名 URL（训练产物 best.pt 回传）。
@@ -538,47 +557,56 @@ func uploadFile(url, src string) error {
 // tailN 返回字符串最后 n 个字符（用于截取容器 stderr 尾部，避免上报过长）。
 func tailN(s string, n int) string {
 	s = strings.TrimSpace(s)
-	if n <= 0 || len(s) <= n {
+	runes := []rune(s)
+	if n <= 0 || len(runes) <= n {
 		return s
 	}
-	return s[len(s)-n:]
+	return string(runes[len(runes)-n:])
 }
 
 // downloadAndPrepareDataset 下载数据集对象；归档（zip/tar/tar.gz）解压到 datasetDir，
 // 否则作为单文件落到 datasetDir/dataset。容器侧 run.py 递归查找 data.yaml。
-func downloadAndPrepareDataset(url, datasetDir string) error {
+func downloadAndPrepareDataset(url, datasetDir, encoding string) error {
 	tmp, err := os.CreateTemp(datasetDir, ".dl-*")
 	if err != nil {
 		return err
 	}
 	tmpPath := tmp.Name()
 	defer os.Remove(tmpPath)
-	tmp.Close()
+	if err := tmp.Close(); err != nil {
+		return err
+	}
 	if err := httpDownload(url, tmpPath); err != nil {
 		return err
 	}
 	if fi, e := os.Stat(tmpPath); e == nil {
 		log.Printf("[agent] 数据集已下载 size=%d", fi.Size())
 	}
-	return extractOrPlace(tmpPath, datasetDir)
+	return extractOrPlace(tmpPath, datasetDir, encoding)
 }
 
 // extractOrPlace 按魔数判定归档类型并解压；非归档则原样放置为 dataset 文件。
-func extractOrPlace(src, dst string) error {
+func extractOrPlace(src, dst, encoding string) error {
 	f, err := os.Open(src)
 	if err != nil {
 		return err
 	}
 	head := make([]byte, 512)
-	n, _ := io.ReadFull(f, head)
-	f.Close()
+	n, readErr := io.ReadFull(f, head)
+	closeErr := f.Close()
+	if readErr != nil && readErr != io.EOF && readErr != io.ErrUnexpectedEOF {
+		return readErr
+	}
+	if closeErr != nil {
+		return closeErr
+	}
 	head = head[:n]
 	var kind string
 	var extractErr error
 	switch {
 	case isZip(head):
 		kind = "zip"
-		extractErr = extractZip(src, dst)
+		extractErr = extractZip(src, dst, encoding)
 	case isGzip(head):
 		kind = "gzip"
 		extractErr = extractTarGz(src, dst)
@@ -607,104 +635,6 @@ func isGzip(h []byte) bool {
 
 func isTar(h []byte) bool {
 	return len(h) >= 262 && string(h[257:262]) == "ustar"
-}
-
-// safeJoin 防范 zip-slip / tar-slip：确保解压目标在 dst 之内。
-func safeJoin(dst, name string) (string, error) {
-	cleanDst := filepath.Clean(dst)
-	target := filepath.Clean(filepath.Join(cleanDst, name))
-	if target != cleanDst && !strings.HasPrefix(target, cleanDst+string(os.PathSeparator)) {
-		return "", fmt.Errorf("unsafe archive entry: %s", name)
-	}
-	return target, nil
-}
-
-func extractZip(src, dst string) error {
-	r, err := zip.OpenReader(src)
-	if err != nil {
-		return err
-	}
-	defer r.Close()
-	for _, f := range r.File {
-		p, err := safeJoin(dst, f.Name)
-		if err != nil {
-			continue
-		}
-		if f.FileInfo().IsDir() {
-			os.MkdirAll(p, 0o755)
-			continue
-		}
-		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-			continue
-		}
-		rc, err := f.Open()
-		if err != nil {
-			continue
-		}
-		out, err := os.OpenFile(p, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
-		if err != nil {
-			rc.Close()
-			continue
-		}
-		_, _ = io.Copy(out, rc)
-		out.Close()
-		rc.Close()
-	}
-	return nil
-}
-
-func extractTarGz(src, dst string) error {
-	f, err := os.Open(src)
-	if err != nil {
-		return err
-	}
-	defer f.Close()
-	gz, err := gzip.NewReader(f)
-	if err != nil {
-		return err
-	}
-	defer gz.Close()
-	return extractTarReader(tar.NewReader(gz), dst)
-}
-
-func extractTar(src, dst string) error {
-	f, err := os.Open(src)
-	if err != nil {
-		return err
-	}
-	defer f.Close()
-	return extractTarReader(tar.NewReader(f), dst)
-}
-
-func extractTarReader(tr *tar.Reader, dst string) error {
-	for {
-		hdr, err := tr.Next()
-		if err == io.EOF {
-			break
-		}
-		if err != nil {
-			return err
-		}
-		p, err := safeJoin(dst, hdr.Name)
-		if err != nil {
-			continue
-		}
-		switch hdr.Typeflag {
-		case tar.TypeDir:
-			os.MkdirAll(p, os.FileMode(hdr.Mode&0o755))
-		case tar.TypeReg, tar.TypeRegA, tar.TypeSymlink:
-			if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-				continue
-			}
-			out, err := os.OpenFile(p, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, os.FileMode(hdr.Mode&0o777))
-			if err != nil {
-				continue
-			}
-			_, _ = io.Copy(out, tr)
-			out.Close()
-		}
-	}
-	return nil
 }
 
 // parseStep 解析旧模拟脚本 "step i/t loss L lr E accuracy A"。
@@ -812,12 +742,18 @@ func resolveDatasetMountDir(datasetDir string, taskMode string) (mountPath strin
 			chosen = "train"
 		} else {
 			for s, ok := range splitNames {
-				if ok { chosen = s; break }
+				if ok {
+					chosen = s
+					break
+				}
 			}
 		}
 	default:
 		for s, ok := range splitNames {
-			if ok { chosen = s; break }
+			if ok {
+				chosen = s
+				break
+			}
 		}
 	}
 

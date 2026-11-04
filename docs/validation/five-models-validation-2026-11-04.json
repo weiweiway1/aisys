@@ -1,0 +1,1383 @@
+{
+  "date": "2026-11-04T12:43:40.176689+00:00",
+  "models": [
+    "rcnn",
+    "vit",
+    "lstm",
+    "tcn",
+    "informer"
+  ],
+  "framework": {
+    "torch": "2.5.1+cu124",
+    "torchvision": "0.20.1+cu124",
+    "source": "https://docs.pytorch.org/get-started/previous-versions/"
+  },
+  "containerChecks": [
+    {
+      "model": "lstm",
+      "mode": "train",
+      "gpu": true,
+      "exitCode": 0,
+      "terminal": {
+        "type": "result",
+        "status": "completed",
+        "progress": 100,
+        "result": {
+          "weights": "/output/best.pt",
+          "metrics": {
+            "accuracy": 0.5,
+            "precision": 0.5,
+            "recall": 1.0,
+            "f1": 0.6666666666666666,
+            "loss": 0.7241332530975342
+          },
+          "sampleCount": 2
+        }
+      },
+      "metricSteps": [
+        1,
+        2
+      ]
+    },
+    {
+      "model": "lstm",
+      "mode": "train",
+      "gpu": false,
+      "exitCode": 0,
+      "terminal": {
+        "type": "result",
+        "status": "completed",
+        "progress": 100,
+        "result": {
+          "weights": "/output/best.pt",
+          "metrics": {
+            "accuracy": 0.5,
+            "precision": 0.5,
+            "recall": 1.0,
+            "f1": 0.6666666666666666,
+            "loss": 0.7175273895263672
+          },
+          "sampleCount": 2
+        }
+      },
+      "metricSteps": [
+        1,
+        2
+      ]
+    },
+    {
+      "model": "lstm",
+      "mode": "eval",
+      "gpu": false,
+      "exitCode": 0,
+      "terminal": {
+        "type": "result",
+        "status": "completed",
+        "progress": 100,
+        "result": {
+          "metrics": {
+            "accuracy": 0.5,
+            "precision": 0.5,
+            "recall": 1.0,
+            "f1": 0.6666666666666666,
+            "loss": 0.7175273895263672
+          },
+          "sampleCount": 2,
+          "split": "test",
+          "weights": "/output/best.pt"
+        }
+      },
+      "metricSteps": []
+    },
+    {
+      "model": "lstm",
+      "mode": "eval",
+      "gpu": true,
+      "exitCode": 0,
+      "terminal": {
+        "type": "result",
+        "status": "completed",
+        "progress": 100,
+        "result": {
+          "metrics": {
+            "accuracy": 0.5,
+            "precision": 0.5,
+            "recall": 1.0,
+            "f1": 0.6666666666666666,
+            "loss": 0.7175273895263672
+          },
+          "sampleCount": 2,
+          "split": "test",
+          "weights": "/output/best.pt"
+        }
+      },
+      "metricSteps": []
+    },
+    {
+      "model": "lstm",
+      "mode": "eval",
+      "gpu": false,
+      "exitCode": 1,
+      "terminal": {
+        "type": "result",
+        "status": "failed",
+        "progress": 100,
+        "error": "GPU requested but CUDA is unavailable; check image, allocation and NVIDIA runtime"
+      },
+      "metricSteps": []
+    },
+    {
+      "model": "lstm",
+      "mode": "eval",
+      "gpu": true,
+      "exitCode": 0,
+      "terminal": {
+        "type": "result",
+        "status": "completed",
+        "progress": 100,
+        "result": {
+          "metrics": {
+            "accuracy": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "loss": 0.7860904335975647
+          },
+          "sampleCount": 2,
+          "split": "test",
+          "weights": "/opt/models/lstm/checkpoints/best.pt"
+        }
+      },
+      "metricSteps": []
+    },
+    {
+      "model": "tcn",
+      "mode": "train",
+      "gpu": true,
+      "exitCode": 0,
+      "terminal": {
+        "type": "result",
+        "status": "completed",
+        "progress": 100,
+        "result": {
+          "weights": "/output/best.pt",
+          "metrics": {
+            "accuracy": 0.5,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "loss": 0.6719361543655396
+          },
+          "sampleCount": 2
+        }
+      },
+      "metricSteps": [
+        1,
+        2
+      ]
+    },
+    {
+      "model": "tcn",
+      "mode": "train",
+      "gpu": false,
+      "exitCode": 0,
+      "terminal": {
+        "type": "result",
+        "status": "completed",
+        "progress": 100,
+        "result": {
+          "weights": "/output/best.pt",
+          "metrics": {
+            "accuracy": 0.5,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "loss": 0.6728135347366333
+          },
+          "sampleCount": 2
+        }
+      },
+      "metricSteps": [
+        1,
+        2
+      ]
+    },
+    {
+      "model": "tcn",
+      "mode": "eval",
+      "gpu": false,
+      "exitCode": 0,
+      "terminal": {
+        "type": "result",
+        "status": "completed",
+        "progress": 100,
+        "result": {
+          "metrics": {
+            "accuracy": 0.5,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "loss": 0.6728135347366333
+          },
+          "sampleCount": 2,
+          "split": "test",
+          "weights": "/output/best.pt"
+        }
+      },
+      "metricSteps": []
+    },
+    {
+      "model": "tcn",
+      "mode": "eval",
+      "gpu": true,
+      "exitCode": 0,
+      "terminal": {
+        "type": "result",
+        "status": "completed",
+        "progress": 100,
+        "result": {
+          "metrics": {
+            "accuracy": 0.5,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "loss": 0.6728135347366333
+          },
+          "sampleCount": 2,
+          "split": "test",
+          "weights": "/output/best.pt"
+        }
+      },
+      "metricSteps": []
+    },
+    {
+      "model": "tcn",
+      "mode": "eval",
+      "gpu": false,
+      "exitCode": 1,
+      "terminal": {
+        "type": "result",
+        "status": "failed",
+        "progress": 100,
+        "error": "GPU requested but CUDA is unavailable; check image, allocation and NVIDIA runtime"
+      },
+      "metricSteps": []
+    },
+    {
+      "model": "tcn",
+      "mode": "eval",
+      "gpu": true,
+      "exitCode": 0,
+      "terminal": {
+        "type": "result",
+        "status": "completed",
+        "progress": 100,
+        "result": {
+          "metrics": {
+            "accuracy": 0.5,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "loss": 1.4976993799209595
+          },
+          "sampleCount": 2,
+          "split": "test",
+          "weights": "/opt/models/tcn/checkpoints/best.pt"
+        }
+      },
+      "metricSteps": []
+    },
+    {
+      "model": "informer",
+      "mode": "train",
+      "gpu": true,
+      "exitCode": 0,
+      "terminal": {
+        "type": "result",
+        "status": "completed",
+        "progress": 100,
+        "result": {
+          "weights": "/output/best.pt",
+          "metrics": {
+            "accuracy": 0.5,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "loss": 0.8521738052368164
+          },
+          "sampleCount": 2
+        }
+      },
+      "metricSteps": [
+        1,
+        2
+      ]
+    },
+    {
+      "model": "informer",
+      "mode": "train",
+      "gpu": false,
+      "exitCode": 0,
+      "terminal": {
+        "type": "result",
+        "status": "completed",
+        "progress": 100,
+        "result": {
+          "weights": "/output/best.pt",
+          "metrics": {
+            "accuracy": 0.5,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "loss": 0.8478155136108398
+          },
+          "sampleCount": 2
+        }
+      },
+      "metricSteps": [
+        1,
+        2
+      ]
+    },
+    {
+      "model": "informer",
+      "mode": "eval",
+      "gpu": false,
+      "exitCode": 0,
+      "terminal": {
+        "type": "result",
+        "status": "completed",
+        "progress": 100,
+        "result": {
+          "metrics": {
+            "accuracy": 0.5,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "loss": 0.8478155136108398
+          },
+          "sampleCount": 2,
+          "split": "test",
+          "weights": "/output/best.pt"
+        }
+      },
+      "metricSteps": []
+    },
+    {
+      "model": "informer",
+      "mode": "eval",
+      "gpu": true,
+      "exitCode": 0,
+      "terminal": {
+        "type": "result",
+        "status": "completed",
+        "progress": 100,
+        "result": {
+          "metrics": {
+            "accuracy": 0.5,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "loss": 0.8478126525878906
+          },
+          "sampleCount": 2,
+          "split": "test",
+          "weights": "/output/best.pt"
+        }
+      },
+      "metricSteps": []
+    },
+    {
+      "model": "informer",
+      "mode": "eval",
+      "gpu": false,
+      "exitCode": 1,
+      "terminal": {
+        "type": "result",
+        "status": "failed",
+        "progress": 100,
+        "error": "GPU requested but CUDA is unavailable; check image, allocation and NVIDIA runtime"
+      },
+      "metricSteps": []
+    },
+    {
+      "model": "informer",
+      "mode": "eval",
+      "gpu": true,
+      "exitCode": 0,
+      "terminal": {
+        "type": "result",
+        "status": "completed",
+        "progress": 100,
+        "result": {
+          "metrics": {
+            "accuracy": 0.5,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "loss": 0.9124373197555542
+          },
+          "sampleCount": 2,
+          "split": "test",
+          "weights": "/opt/models/informer/checkpoints/best.pt"
+        }
+      },
+      "metricSteps": []
+    },
+    {
+      "model": "vit",
+      "mode": "train",
+      "gpu": true,
+      "exitCode": 0,
+      "terminal": {
+        "type": "result",
+        "status": "completed",
+        "progress": 100,
+        "result": {
+          "weights": "/output/best.pth",
+          "metrics": {
+            "val_accuracy": 0.0,
+            "train_loss": 2.163229428231716
+          }
+        }
+      },
+      "metricSteps": [
+        1,
+        2
+      ]
+    },
+    {
+      "model": "vit",
+      "mode": "train",
+      "gpu": false,
+      "exitCode": 0,
+      "terminal": {
+        "type": "result",
+        "status": "completed",
+        "progress": 100,
+        "result": {
+          "weights": "/output/best.pth",
+          "metrics": {
+            "val_accuracy": 0.0,
+            "train_loss": 2.272626869380474
+          }
+        }
+      },
+      "metricSteps": [
+        1,
+        2
+      ]
+    },
+    {
+      "model": "vit",
+      "mode": "eval",
+      "gpu": false,
+      "exitCode": 0,
+      "terminal": {
+        "type": "result",
+        "status": "completed",
+        "progress": 100,
+        "result": {
+          "metrics": {
+            "accuracy": 0.0,
+            "macro_precision": 0.0,
+            "macro_recall": 0.0,
+            "macro_f1": 0.0,
+            "weighted_precision": 0.0,
+            "weighted_recall": 0.0,
+            "weighted_f1": 0.0,
+            "macro_auc_ovr": 0.42857142857142855,
+            "test_sample_count": 8
+          },
+          "sampleCount": 8,
+          "split": "test",
+          "weights": "/output/best.pth"
+        }
+      },
+      "metricSteps": []
+    },
+    {
+      "model": "vit",
+      "mode": "eval",
+      "gpu": true,
+      "exitCode": 0,
+      "terminal": {
+        "type": "result",
+        "status": "completed",
+        "progress": 100,
+        "result": {
+          "metrics": {
+            "accuracy": 0.0,
+            "macro_precision": 0.0,
+            "macro_recall": 0.0,
+            "macro_f1": 0.0,
+            "weighted_precision": 0.0,
+            "weighted_recall": 0.0,
+            "weighted_f1": 0.0,
+            "macro_auc_ovr": 0.42857142857142855,
+            "test_sample_count": 8
+          },
+          "sampleCount": 8,
+          "split": "test",
+          "weights": "/output/best.pth"
+        }
+      },
+      "metricSteps": []
+    },
+    {
+      "model": "vit",
+      "mode": "eval",
+      "gpu": false,
+      "exitCode": 1,
+      "terminal": {
+        "type": "result",
+        "status": "failed",
+        "progress": 100,
+        "error": "GPU requested but CUDA is unavailable; check image, allocation and NVIDIA runtime"
+      },
+      "metricSteps": []
+    },
+    {
+      "model": "vit",
+      "mode": "eval",
+      "gpu": true,
+      "exitCode": 0,
+      "terminal": {
+        "type": "result",
+        "status": "completed",
+        "progress": 100,
+        "result": {
+          "metrics": {
+            "accuracy": 0.75,
+            "macro_precision": 0.625,
+            "macro_recall": 0.75,
+            "macro_f1": 0.6666666666666666,
+            "weighted_precision": 0.625,
+            "weighted_recall": 0.75,
+            "weighted_f1": 0.6666666666666666,
+            "macro_auc_ovr": 0.8928571428571429,
+            "test_sample_count": 8
+          },
+          "sampleCount": 8,
+          "split": "test",
+          "weights": "/opt/models/vit/weights/best.pth"
+        }
+      },
+      "metricSteps": []
+    },
+    {
+      "model": "rcnn",
+      "mode": "train",
+      "gpu": true,
+      "exitCode": 0,
+      "terminal": {
+        "type": "result",
+        "status": "completed",
+        "progress": 100,
+        "result": {
+          "weights": "/output/best.pt",
+          "metrics": {
+            "val_acc": 0.125,
+            "final_train_loss": 1.890323281288147
+          },
+          "best_epoch": 1,
+          "seconds": 1.818,
+          "num_classes": 8
+        }
+      },
+      "metricSteps": [
+        1,
+        2
+      ]
+    },
+    {
+      "model": "rcnn",
+      "mode": "train",
+      "gpu": false,
+      "exitCode": 0,
+      "terminal": {
+        "type": "result",
+        "status": "completed",
+        "progress": 100,
+        "result": {
+          "weights": "/output/best.pt",
+          "metrics": {
+            "val_acc": 0.125,
+            "final_train_loss": 2.017033576965332
+          },
+          "best_epoch": 1,
+          "seconds": 52.708,
+          "num_classes": 8
+        }
+      },
+      "metricSteps": [
+        1,
+        2
+      ]
+    },
+    {
+      "model": "rcnn",
+      "mode": "eval",
+      "gpu": false,
+      "exitCode": 0,
+      "terminal": {
+        "type": "result",
+        "status": "completed",
+        "progress": 100,
+        "result": {
+          "weights": "/output/best.pt",
+          "metrics_file": "/output/eval/metrics.json",
+          "metrics": {
+            "accuracy": 0.125,
+            "macro_precision": 0.017857142857142856,
+            "macro_recall": 0.125,
+            "macro_f1": 0.03125,
+            "background_predictions": 0,
+            "sample_count": 8
+          },
+          "sampleCount": 8,
+          "split": "test"
+        }
+      },
+      "metricSteps": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        8
+      ]
+    },
+    {
+      "model": "rcnn",
+      "mode": "eval",
+      "gpu": true,
+      "exitCode": 0,
+      "terminal": {
+        "type": "result",
+        "status": "completed",
+        "progress": 100,
+        "result": {
+          "weights": "/output/best.pt",
+          "metrics_file": "/output/eval/metrics.json",
+          "metrics": {
+            "accuracy": 0.125,
+            "macro_precision": 0.017857142857142856,
+            "macro_recall": 0.125,
+            "macro_f1": 0.03125,
+            "background_predictions": 0,
+            "sample_count": 8
+          },
+          "sampleCount": 8,
+          "split": "test"
+        }
+      },
+      "metricSteps": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        8
+      ]
+    },
+    {
+      "model": "rcnn",
+      "mode": "eval",
+      "gpu": false,
+      "exitCode": 1,
+      "terminal": {
+        "type": "result",
+        "status": "failed",
+        "progress": 100,
+        "error": "GPU requested but CUDA is unavailable; check image, allocation and NVIDIA runtime"
+      },
+      "metricSteps": []
+    },
+    {
+      "model": "rcnn",
+      "mode": "eval",
+      "gpu": true,
+      "exitCode": 0,
+      "terminal": {
+        "type": "result",
+        "status": "completed",
+        "progress": 100,
+        "result": {
+          "weights": "/opt/models/rcnn/weights/best.pt",
+          "metrics_file": "/output/eval/metrics.json",
+          "metrics": {
+            "accuracy": 0.5,
+            "macro_precision": 0.4375,
+            "macro_recall": 0.5,
+            "macro_f1": 0.4583333333333333,
+            "background_predictions": 0,
+            "sample_count": 8
+          },
+          "sampleCount": 8,
+          "split": "test"
+        }
+      },
+      "metricSteps": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        8
+      ]
+    }
+  ],
+  "readonlyTrainingChecks": [
+    {
+      "model": "lstm",
+      "mode": "train",
+      "gpu": true,
+      "exitCode": 0,
+      "terminal": {
+        "type": "result",
+        "status": "completed",
+        "progress": 100,
+        "result": {
+          "weights": "/output/best.pt",
+          "metrics": {
+            "accuracy": 0.5,
+            "precision": 0.5,
+            "recall": 1.0,
+            "f1": 0.6666666666666666,
+            "loss": 0.7241332530975342
+          },
+          "sampleCount": 2
+        }
+      },
+      "metricSteps": [
+        1,
+        2
+      ]
+    },
+    {
+      "model": "tcn",
+      "mode": "train",
+      "gpu": true,
+      "exitCode": 0,
+      "terminal": {
+        "type": "result",
+        "status": "completed",
+        "progress": 100,
+        "result": {
+          "weights": "/output/best.pt",
+          "metrics": {
+            "accuracy": 0.5,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "loss": 0.6719393134117126
+          },
+          "sampleCount": 2
+        }
+      },
+      "metricSteps": [
+        1,
+        2
+      ]
+    },
+    {
+      "model": "informer",
+      "mode": "train",
+      "gpu": true,
+      "exitCode": 0,
+      "terminal": {
+        "type": "result",
+        "status": "completed",
+        "progress": 100,
+        "result": {
+          "weights": "/output/best.pt",
+          "metrics": {
+            "accuracy": 0.5,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "loss": 0.8521738052368164
+          },
+          "sampleCount": 2
+        }
+      },
+      "metricSteps": [
+        1,
+        2
+      ]
+    },
+    {
+      "model": "vit",
+      "mode": "train",
+      "gpu": true,
+      "exitCode": 0,
+      "terminal": {
+        "type": "result",
+        "status": "completed",
+        "progress": 100,
+        "result": {
+          "weights": "/output/best.pth",
+          "metrics": {
+            "val_accuracy": 0.0,
+            "train_loss": 2.163229428231716
+          }
+        }
+      },
+      "metricSteps": [
+        1,
+        2
+      ]
+    },
+    {
+      "model": "rcnn",
+      "mode": "train",
+      "gpu": true,
+      "exitCode": 0,
+      "terminal": {
+        "type": "result",
+        "status": "completed",
+        "progress": 100,
+        "result": {
+          "weights": "/output/best.pt",
+          "metrics": {
+            "val_acc": 0.125,
+            "final_train_loss": 1.8866770267486572
+          },
+          "best_epoch": 1,
+          "seconds": 0.931,
+          "num_classes": 8
+        }
+      },
+      "metricSteps": [
+        1,
+        2
+      ]
+    }
+  ],
+  "pythonUnitTests": {
+    "common": 4,
+    "rcnn": 14
+  },
+  "javaTests": 4,
+  "goRaceTests": "passed",
+  "hardware": "NVIDIA GeForce RTX 4090, CUDA compute verified",
+  "package": "/home/lab/huiYan/aisys/model/packages/five-models-v1.tar.gz",
+  "modelSourceDigests": {
+    "rcnn": {
+      "run.py": "17e7c613890d25d395d5f9ca1e269cf88dd11bbd976ee6d11b83a00de3a3578b",
+      "tests/test_contract.py": "16c802c13a2537590493a03cafebd878d964960c48a2e534ac68d3ef424cacd0",
+      "tests/smoke_container.py": "d59ea2b44e89bde7d569a30fc44bb94699fa578bc4a3e0d0161f8810a8459f12",
+      "src/asset_history.py": "4fc5c0572c9480910669a037cef676fbf20224e0045c7ed5dc8ee39a0f6c0d97",
+      "src/evaluate.py": "ea727def672dd1da5008153f7669b0628edc03aed09c4855efd3677ea6afd945",
+      "src/image_data.py": "a8032ecf2dce31c1423aedc04fd8d7450dbf3020377de281b055fedb20159e46",
+      "src/plot_reports.py": "f5e10cd679450f2cc1d729ebe2522c904b006028d8a5a67752caefd65811d173",
+      "src/predict.py": "e96a299c8330d5a517bdf5cbd15a9e797c65cadb5137befdb9cc8b922df51a60",
+      "src/train.py": "da9e486f21759e3f1c527dcb9052557a57d1d45b88321575e552255716d840f4"
+    },
+    "vit": {
+      "run.py": "36dc292fd7436157488320803b23801e13aeab68c18b79c6e4cd6139115c3dd9",
+      "src/asset_history.py": "2fa150986decba813bd5613577b8ba46b99b3000cf014a4c77dc8eecfef1d52f",
+      "src/evaluate.py": "0701c4321742417e6d83ce015bab0ce861405e826b3a22e772b859b3876a89f7",
+      "src/image_data.py": "da9c5183dbe8ac6acb0ca9d13b57e5aca161b3b2be09edce594644e0ef578fa0",
+      "src/plot_reports.py": "09f314ff7e54951676344fe2260d5dca08964e2d392c80884c05063d5c5156b2",
+      "src/predict.py": "793b5c1ea44bda6208542c605d1dd0a3bd1b53b02453b622d4979e823bec5fcc",
+      "src/train.py": "f40310a15a63d0a03d9095557186386ea0e31b12249223508c90ee77f36bbe50"
+    },
+    "lstm": {
+      "run.py": "54450df460ce851fff38ccc1ae8e8688d09189bb819ea7378f3cc5422b8c831d",
+      "src/asset_history.py": "7886a5f097b60dcbbea18ab3716a543d7feb5d157cc50179101f9059a211ae3d",
+      "src/evaluate.py": "f669a0a43799264aeedfc8d5705976cca5b3e7c1e48271e6519f0f4f6f6f8411",
+      "src/dataset.py": "f3e3a7b4150b19416bad3b37e0005ff18683340d705046839648ecc2f5c2cd57",
+      "src/predict.py": "b01d62c820f921c3864ea8a5a0cbe71c14c06b0ad3c27818902c07c9c2408659",
+      "src/utils.py": "fb31a8ee64b6d4d7fca772672c0bdd17527bb2984c7ea6079cdec138c0f02ae3",
+      "src/train.py": "c23b5015ba24cdbee823dd7b29cbc54ab022165493b437e10c7cae621161baef",
+      "src/model.py": "9adeafbe53eb0ec1134b7eab80c5f0e57c279c3581107b793d629bc7f93d90a0"
+    },
+    "tcn": {
+      "run.py": "54450df460ce851fff38ccc1ae8e8688d09189bb819ea7378f3cc5422b8c831d",
+      "src/asset_history.py": "7886a5f097b60dcbbea18ab3716a543d7feb5d157cc50179101f9059a211ae3d",
+      "src/evaluate.py": "07886aabb732fc162b231ca09baec8e764a2d56fc49c8af8cde382e2728ff6bb",
+      "src/dataset.py": "f3e3a7b4150b19416bad3b37e0005ff18683340d705046839648ecc2f5c2cd57",
+      "src/predict.py": "694aec0d4fad00d10f9c11f54675e8b20ee79328e1be8cd01ecce70e684743d5",
+      "src/utils.py": "fb31a8ee64b6d4d7fca772672c0bdd17527bb2984c7ea6079cdec138c0f02ae3",
+      "src/train.py": "c009852ead67450ae55ee6bea0e92f7d8f6e2be6a18e5bbb536f01ea7ffb4f63",
+      "src/model.py": "fd9ca471bf30d5a5b05d0e89642d4eb1e3662fc35284770a2254ae03da45d936"
+    },
+    "informer": {
+      "run.py": "54450df460ce851fff38ccc1ae8e8688d09189bb819ea7378f3cc5422b8c831d",
+      "src/asset_history.py": "7886a5f097b60dcbbea18ab3716a543d7feb5d157cc50179101f9059a211ae3d",
+      "src/evaluate.py": "ddae5c34ed5f884526d8fb85c34d68f0cf602b1002a9643310fada0311b48f79",
+      "src/dataset.py": "f3e3a7b4150b19416bad3b37e0005ff18683340d705046839648ecc2f5c2cd57",
+      "src/predict.py": "2765180681f5e99bfbc3922939e4ef6629650072cb597a395ee1dfd76653a301",
+      "src/utils.py": "fb31a8ee64b6d4d7fca772672c0bdd17527bb2984c7ea6079cdec138c0f02ae3",
+      "src/train.py": "bba026e709e287c386ba23cc884b5367c3d50e01eeb6acd4718929255412455c",
+      "src/model.py": "1b9a3ec71ffdb4d16a78be3289546416dd40234e729cb87a2a37e721f4670a40"
+    }
+  },
+  "limitations": [
+    "Validation used real small subsets to check the interface; these are not full-dataset benchmark scores.",
+    "Single GPU per model; multi-GPU training is rejected by version capability metadata.",
+    "Model adapters do not auto-register platform model/version records; use the delivered version config when importing.",
+    "Training weights are uploaded automatically by the platform; detailed local files are not a generic persisted download artifact."
+  ],
+  "packageSha256": "8c44a1aaec1534e272156ba262571ed12a6647821a29f13eb719caf0575f6198",
+  "nodeVerification": {
+    "id": 1,
+    "status": "online",
+    "gpuInfo": [
+      {
+        "uuid": "GPU-77e5214d-0e5d-b8e3-06dd-55b885648b18",
+        "index": 0,
+        "model": "NVIDIA GeForce RTX 4090",
+        "memoryTotal": 25757220864
+      }
+    ],
+    "labels": {
+      "region": "local",
+      "gpu_type": "NVIDIA GeForce RTX 4090",
+      "simulated": "false"
+    }
+  },
+  "platformIntegrationDeployed": [
+    "training",
+    "resource",
+    "web",
+    "agent"
+  ],
+  "resourceJavaTests": 3,
+  "packageIncludes": "Five independent model images plus the shared CUDA runtime/probe image",
+  "archiveChecksumVerified": true,
+  "archiveLoadVerified": true,
+  "archiveLoadedImages": [
+    "Loaded image: aisys-model-runtime:torch2.5.1-cu124",
+    "Loaded image: rcnn:v1",
+    "Loaded image: vit:v1",
+    "Loaded image: lstm:v1",
+    "Loaded image: tcn:v1",
+    "Loaded image: informer:v1"
+  ],
+  "imageManifest": [
+    {
+      "Id": "sha256:f63112895dbff74f927e959130f6f6b5469667a29fca724261865fda24424f71",
+      "RepoTags": [
+        "aisys-model-runtime:torch2.5.1-cu124"
+      ],
+      "RepoDigests": [],
+      "Parent": "",
+      "Comment": "buildkit.dockerfile.v0",
+      "Created": "2026-11-04T20:23:21.059737173+08:00",
+      "DockerVersion": "",
+      "Author": "",
+      "Architecture": "amd64",
+      "Os": "linux",
+      "Size": 5591605374,
+      "GraphDriver": {
+        "Data": {
+          "LowerDir": "/var/lib/docker/overlay2/tu09uy0502azky895lcrrmu2v/diff:/var/lib/docker/overlay2/onda30ynpgsu9ryawap8i3w5u/diff:/var/lib/docker/overlay2/vq1qfggvwxh63rs6boq3hygzp/diff:/var/lib/docker/overlay2/2197b6f0cf71ca400badd6fb827e416975a0dca74c3191ef2890ed5bc1633bf8/diff:/var/lib/docker/overlay2/66fae3a75eeb018e789ca5bbf6227efd220a7df313edfba115b28fdcdc293bf5/diff:/var/lib/docker/overlay2/86023f1a760addd642fb6e452a3e7e99c250ac70c519ffe4a56fbb377a7135db/diff:/var/lib/docker/overlay2/57cadf4666651181de288b755ea4058cef20c80e8fc89f31869b56e3aa03792f/diff",
+          "MergedDir": "/var/lib/docker/overlay2/3kqh19s0lcncbfukuye53swge/merged",
+          "UpperDir": "/var/lib/docker/overlay2/3kqh19s0lcncbfukuye53swge/diff",
+          "WorkDir": "/var/lib/docker/overlay2/3kqh19s0lcncbfukuye53swge/work"
+        },
+        "Name": "overlay2"
+      },
+      "RootFS": {
+        "Type": "layers",
+        "Layers": [
+          "sha256:a5d6d345f6afa08d7c31272055746d60a838b290bfcc82c0a23e8e984d61a933",
+          "sha256:15239e16ba8b67101747ebe42fecc10c2c0cd24e43645959add815500c1d6769",
+          "sha256:2fb9adeb99a2773f9f7d1e14c8f6fb518c555fb00e0fca9d565574df2a1eba26",
+          "sha256:34b1ae7ada6487ce6ae41527853b82503ece47736f7755ac5c20ec03ea4b63c2",
+          "sha256:06ea1be25d77bde72b3b178353509114243522630610e5ae244e84b1a2e96ca8",
+          "sha256:cf324fcd652e22f0e2d1e9b73e63a9620ee5faa33e092fdd1dc0b9214cfe9089",
+          "sha256:e783b7ddeac7478a2b441b3aaa708a11876ecd99f6e4708e3769f2f7c4c63777",
+          "sha256:c940d827419bf6ef0fbb3fa6f00defb8b075670b016c1211cc351ae99a94a655"
+        ]
+      },
+      "Metadata": {
+        "LastTagTime": "2026-11-04T20:45:02.522915129+08:00"
+      },
+      "Config": {
+        "Cmd": [
+          "python3"
+        ],
+        "Entrypoint": null,
+        "Env": [
+          "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          "LANG=C.UTF-8",
+          "GPG_KEY=A035C8C19219BA821ECEA86B64E628F8D684696D",
+          "PYTHON_VERSION=3.11.18",
+          "PYTHON_SHA256=9120e0a653868f6e3698d36cdd99e5a58903ec9469e448f21d98f7b16d8fa290",
+          "PYTHONUNBUFFERED=1",
+          "PYTHONDONTWRITEBYTECODE=1",
+          "PIP_NO_CACHE_DIR=1"
+        ],
+        "Labels": null,
+        "OnBuild": null,
+        "User": "",
+        "Volumes": null,
+        "WorkingDir": "/output"
+      }
+    },
+    {
+      "Id": "sha256:38aedd24514dd9904e85c9e39db58a2efdeba59d0dcaaf7c51fce733530563a2",
+      "RepoTags": [
+        "rcnn:v1"
+      ],
+      "RepoDigests": [],
+      "Parent": "",
+      "Comment": "buildkit.dockerfile.v0",
+      "Created": "2026-11-04T20:39:22.101973754+08:00",
+      "DockerVersion": "",
+      "Author": "",
+      "Architecture": "amd64",
+      "Os": "linux",
+      "Size": 6090945325,
+      "GraphDriver": {
+        "Data": {
+          "LowerDir": "/var/lib/docker/overlay2/t17locb5yjkcgwtkrac2pvhme/diff:/var/lib/docker/overlay2/i2q8a4t6kbsdie1pyvbhhxsh5/diff:/var/lib/docker/overlay2/3kqh19s0lcncbfukuye53swge/diff:/var/lib/docker/overlay2/tu09uy0502azky895lcrrmu2v/diff:/var/lib/docker/overlay2/onda30ynpgsu9ryawap8i3w5u/diff:/var/lib/docker/overlay2/vq1qfggvwxh63rs6boq3hygzp/diff:/var/lib/docker/overlay2/2197b6f0cf71ca400badd6fb827e416975a0dca74c3191ef2890ed5bc1633bf8/diff:/var/lib/docker/overlay2/66fae3a75eeb018e789ca5bbf6227efd220a7df313edfba115b28fdcdc293bf5/diff:/var/lib/docker/overlay2/86023f1a760addd642fb6e452a3e7e99c250ac70c519ffe4a56fbb377a7135db/diff:/var/lib/docker/overlay2/57cadf4666651181de288b755ea4058cef20c80e8fc89f31869b56e3aa03792f/diff",
+          "MergedDir": "/var/lib/docker/overlay2/4iny57etoj1ajil52an7c4hxe/merged",
+          "UpperDir": "/var/lib/docker/overlay2/4iny57etoj1ajil52an7c4hxe/diff",
+          "WorkDir": "/var/lib/docker/overlay2/4iny57etoj1ajil52an7c4hxe/work"
+        },
+        "Name": "overlay2"
+      },
+      "RootFS": {
+        "Type": "layers",
+        "Layers": [
+          "sha256:a5d6d345f6afa08d7c31272055746d60a838b290bfcc82c0a23e8e984d61a933",
+          "sha256:15239e16ba8b67101747ebe42fecc10c2c0cd24e43645959add815500c1d6769",
+          "sha256:2fb9adeb99a2773f9f7d1e14c8f6fb518c555fb00e0fca9d565574df2a1eba26",
+          "sha256:34b1ae7ada6487ce6ae41527853b82503ece47736f7755ac5c20ec03ea4b63c2",
+          "sha256:06ea1be25d77bde72b3b178353509114243522630610e5ae244e84b1a2e96ca8",
+          "sha256:cf324fcd652e22f0e2d1e9b73e63a9620ee5faa33e092fdd1dc0b9214cfe9089",
+          "sha256:e783b7ddeac7478a2b441b3aaa708a11876ecd99f6e4708e3769f2f7c4c63777",
+          "sha256:c940d827419bf6ef0fbb3fa6f00defb8b075670b016c1211cc351ae99a94a655",
+          "sha256:db7d6b1425849a17509ea894e267ddb8ebb1e438cb5d82ab462603045d14e8f0",
+          "sha256:5bad716cf51754205a3c9913126617e4179227da59e0640ef95c0f871b9c8e7a",
+          "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+        ]
+      },
+      "Metadata": {
+        "LastTagTime": "2026-11-04T20:45:03.591842578+08:00"
+      },
+      "Config": {
+        "Cmd": null,
+        "Entrypoint": [
+          "sh",
+          "-c",
+          "exec python /opt/models/$AISYS_MODEL/run.py"
+        ],
+        "Env": [
+          "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          "LANG=C.UTF-8",
+          "GPG_KEY=A035C8C19219BA821ECEA86B64E628F8D684696D",
+          "PYTHON_VERSION=3.11.18",
+          "PYTHON_SHA256=9120e0a653868f6e3698d36cdd99e5a58903ec9469e448f21d98f7b16d8fa290",
+          "PYTHONUNBUFFERED=1",
+          "PYTHONDONTWRITEBYTECODE=1",
+          "PIP_NO_CACHE_DIR=1",
+          "AISYS_OUTPUT_DIR=/output",
+          "AISYS_DATASET_DIR=/data/dataset",
+          "AISYS_TASK=train",
+          "AISYS_MODEL=rcnn"
+        ],
+        "Labels": null,
+        "OnBuild": null,
+        "User": "",
+        "Volumes": null,
+        "WorkingDir": "/output"
+      }
+    },
+    {
+      "Id": "sha256:4ccba0b3938e6d0e2e0938741147061cbb3c90474a76d53d4418a361da3d5e0a",
+      "RepoTags": [
+        "vit:v1"
+      ],
+      "RepoDigests": [],
+      "Parent": "",
+      "Comment": "buildkit.dockerfile.v0",
+      "Created": "2026-11-04T20:39:25.458845426+08:00",
+      "DockerVersion": "",
+      "Author": "",
+      "Architecture": "amd64",
+      "Os": "linux",
+      "Size": 6281267964,
+      "GraphDriver": {
+        "Data": {
+          "LowerDir": "/var/lib/docker/overlay2/vze9ax3x2rivt4ej1gjye2jmc/diff:/var/lib/docker/overlay2/i2q8a4t6kbsdie1pyvbhhxsh5/diff:/var/lib/docker/overlay2/3kqh19s0lcncbfukuye53swge/diff:/var/lib/docker/overlay2/tu09uy0502azky895lcrrmu2v/diff:/var/lib/docker/overlay2/onda30ynpgsu9ryawap8i3w5u/diff:/var/lib/docker/overlay2/vq1qfggvwxh63rs6boq3hygzp/diff:/var/lib/docker/overlay2/2197b6f0cf71ca400badd6fb827e416975a0dca74c3191ef2890ed5bc1633bf8/diff:/var/lib/docker/overlay2/66fae3a75eeb018e789ca5bbf6227efd220a7df313edfba115b28fdcdc293bf5/diff:/var/lib/docker/overlay2/86023f1a760addd642fb6e452a3e7e99c250ac70c519ffe4a56fbb377a7135db/diff:/var/lib/docker/overlay2/57cadf4666651181de288b755ea4058cef20c80e8fc89f31869b56e3aa03792f/diff",
+          "MergedDir": "/var/lib/docker/overlay2/c8ekcswipq5mab9v3bzaf5as9/merged",
+          "UpperDir": "/var/lib/docker/overlay2/c8ekcswipq5mab9v3bzaf5as9/diff",
+          "WorkDir": "/var/lib/docker/overlay2/c8ekcswipq5mab9v3bzaf5as9/work"
+        },
+        "Name": "overlay2"
+      },
+      "RootFS": {
+        "Type": "layers",
+        "Layers": [
+          "sha256:a5d6d345f6afa08d7c31272055746d60a838b290bfcc82c0a23e8e984d61a933",
+          "sha256:15239e16ba8b67101747ebe42fecc10c2c0cd24e43645959add815500c1d6769",
+          "sha256:2fb9adeb99a2773f9f7d1e14c8f6fb518c555fb00e0fca9d565574df2a1eba26",
+          "sha256:34b1ae7ada6487ce6ae41527853b82503ece47736f7755ac5c20ec03ea4b63c2",
+          "sha256:06ea1be25d77bde72b3b178353509114243522630610e5ae244e84b1a2e96ca8",
+          "sha256:cf324fcd652e22f0e2d1e9b73e63a9620ee5faa33e092fdd1dc0b9214cfe9089",
+          "sha256:e783b7ddeac7478a2b441b3aaa708a11876ecd99f6e4708e3769f2f7c4c63777",
+          "sha256:c940d827419bf6ef0fbb3fa6f00defb8b075670b016c1211cc351ae99a94a655",
+          "sha256:db7d6b1425849a17509ea894e267ddb8ebb1e438cb5d82ab462603045d14e8f0",
+          "sha256:ab27ddd179bd64602f1e9924123580af532ba15cd21f72d6fa107e405df39f39",
+          "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+        ]
+      },
+      "Metadata": {
+        "LastTagTime": "2026-11-04T20:45:05.067848755+08:00"
+      },
+      "Config": {
+        "Cmd": null,
+        "Entrypoint": [
+          "sh",
+          "-c",
+          "exec python /opt/models/$AISYS_MODEL/run.py"
+        ],
+        "Env": [
+          "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          "LANG=C.UTF-8",
+          "GPG_KEY=A035C8C19219BA821ECEA86B64E628F8D684696D",
+          "PYTHON_VERSION=3.11.18",
+          "PYTHON_SHA256=9120e0a653868f6e3698d36cdd99e5a58903ec9469e448f21d98f7b16d8fa290",
+          "PYTHONUNBUFFERED=1",
+          "PYTHONDONTWRITEBYTECODE=1",
+          "PIP_NO_CACHE_DIR=1",
+          "AISYS_OUTPUT_DIR=/output",
+          "AISYS_DATASET_DIR=/data/dataset",
+          "AISYS_TASK=train",
+          "AISYS_MODEL=vit"
+        ],
+        "Labels": null,
+        "OnBuild": null,
+        "User": "",
+        "Volumes": null,
+        "WorkingDir": "/output"
+      }
+    },
+    {
+      "Id": "sha256:a5e9349d9a751f81de9320fb1591142218f65e4ea9d61781979c8b6fb0dbdf41",
+      "RepoTags": [
+        "lstm:v1"
+      ],
+      "RepoDigests": [],
+      "Parent": "",
+      "Comment": "buildkit.dockerfile.v0",
+      "Created": "2026-11-04T20:39:26.352072831+08:00",
+      "DockerVersion": "",
+      "Author": "",
+      "Architecture": "amd64",
+      "Os": "linux",
+      "Size": 5591653346,
+      "GraphDriver": {
+        "Data": {
+          "LowerDir": "/var/lib/docker/overlay2/pprbllpq7ruxxcjw4z4mt9q0m/diff:/var/lib/docker/overlay2/i2q8a4t6kbsdie1pyvbhhxsh5/diff:/var/lib/docker/overlay2/3kqh19s0lcncbfukuye53swge/diff:/var/lib/docker/overlay2/tu09uy0502azky895lcrrmu2v/diff:/var/lib/docker/overlay2/onda30ynpgsu9ryawap8i3w5u/diff:/var/lib/docker/overlay2/vq1qfggvwxh63rs6boq3hygzp/diff:/var/lib/docker/overlay2/2197b6f0cf71ca400badd6fb827e416975a0dca74c3191ef2890ed5bc1633bf8/diff:/var/lib/docker/overlay2/66fae3a75eeb018e789ca5bbf6227efd220a7df313edfba115b28fdcdc293bf5/diff:/var/lib/docker/overlay2/86023f1a760addd642fb6e452a3e7e99c250ac70c519ffe4a56fbb377a7135db/diff:/var/lib/docker/overlay2/57cadf4666651181de288b755ea4058cef20c80e8fc89f31869b56e3aa03792f/diff",
+          "MergedDir": "/var/lib/docker/overlay2/kr9s0fufgge0u8gshmdtw86o4/merged",
+          "UpperDir": "/var/lib/docker/overlay2/kr9s0fufgge0u8gshmdtw86o4/diff",
+          "WorkDir": "/var/lib/docker/overlay2/kr9s0fufgge0u8gshmdtw86o4/work"
+        },
+        "Name": "overlay2"
+      },
+      "RootFS": {
+        "Type": "layers",
+        "Layers": [
+          "sha256:a5d6d345f6afa08d7c31272055746d60a838b290bfcc82c0a23e8e984d61a933",
+          "sha256:15239e16ba8b67101747ebe42fecc10c2c0cd24e43645959add815500c1d6769",
+          "sha256:2fb9adeb99a2773f9f7d1e14c8f6fb518c555fb00e0fca9d565574df2a1eba26",
+          "sha256:34b1ae7ada6487ce6ae41527853b82503ece47736f7755ac5c20ec03ea4b63c2",
+          "sha256:06ea1be25d77bde72b3b178353509114243522630610e5ae244e84b1a2e96ca8",
+          "sha256:cf324fcd652e22f0e2d1e9b73e63a9620ee5faa33e092fdd1dc0b9214cfe9089",
+          "sha256:e783b7ddeac7478a2b441b3aaa708a11876ecd99f6e4708e3769f2f7c4c63777",
+          "sha256:c940d827419bf6ef0fbb3fa6f00defb8b075670b016c1211cc351ae99a94a655",
+          "sha256:db7d6b1425849a17509ea894e267ddb8ebb1e438cb5d82ab462603045d14e8f0",
+          "sha256:a298d6d0e050f4470e30e01022ecd91c76247a533cddfc3072ed7937e7873376",
+          "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+        ]
+      },
+      "Metadata": {
+        "LastTagTime": "2026-11-04T20:45:05.282395905+08:00"
+      },
+      "Config": {
+        "Cmd": null,
+        "Entrypoint": [
+          "sh",
+          "-c",
+          "exec python /opt/models/$AISYS_MODEL/run.py"
+        ],
+        "Env": [
+          "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          "LANG=C.UTF-8",
+          "GPG_KEY=A035C8C19219BA821ECEA86B64E628F8D684696D",
+          "PYTHON_VERSION=3.11.18",
+          "PYTHON_SHA256=9120e0a653868f6e3698d36cdd99e5a58903ec9469e448f21d98f7b16d8fa290",
+          "PYTHONUNBUFFERED=1",
+          "PYTHONDONTWRITEBYTECODE=1",
+          "PIP_NO_CACHE_DIR=1",
+          "AISYS_OUTPUT_DIR=/output",
+          "AISYS_DATASET_DIR=/data/dataset",
+          "AISYS_TASK=train",
+          "AISYS_MODEL=lstm"
+        ],
+        "Labels": null,
+        "OnBuild": null,
+        "User": "",
+        "Volumes": null,
+        "WorkingDir": "/output"
+      }
+    },
+    {
+      "Id": "sha256:fd7cdc95fdb959bfba7b32268ecd27c1ca7c44e299d3709484a1cc360e9000f9",
+      "RepoTags": [
+        "tcn:v1"
+      ],
+      "RepoDigests": [],
+      "Parent": "",
+      "Comment": "buildkit.dockerfile.v0",
+      "Created": "2026-11-04T20:39:26.465698528+08:00",
+      "DockerVersion": "",
+      "Author": "",
+      "Architecture": "amd64",
+      "Os": "linux",
+      "Size": 5591678605,
+      "GraphDriver": {
+        "Data": {
+          "LowerDir": "/var/lib/docker/overlay2/rv1wmhb35ocyrzyyp7p2nyazm/diff:/var/lib/docker/overlay2/i2q8a4t6kbsdie1pyvbhhxsh5/diff:/var/lib/docker/overlay2/3kqh19s0lcncbfukuye53swge/diff:/var/lib/docker/overlay2/tu09uy0502azky895lcrrmu2v/diff:/var/lib/docker/overlay2/onda30ynpgsu9ryawap8i3w5u/diff:/var/lib/docker/overlay2/vq1qfggvwxh63rs6boq3hygzp/diff:/var/lib/docker/overlay2/2197b6f0cf71ca400badd6fb827e416975a0dca74c3191ef2890ed5bc1633bf8/diff:/var/lib/docker/overlay2/66fae3a75eeb018e789ca5bbf6227efd220a7df313edfba115b28fdcdc293bf5/diff:/var/lib/docker/overlay2/86023f1a760addd642fb6e452a3e7e99c250ac70c519ffe4a56fbb377a7135db/diff:/var/lib/docker/overlay2/57cadf4666651181de288b755ea4058cef20c80e8fc89f31869b56e3aa03792f/diff",
+          "MergedDir": "/var/lib/docker/overlay2/svaibf1ghre1xvghxvhs54zsi/merged",
+          "UpperDir": "/var/lib/docker/overlay2/svaibf1ghre1xvghxvhs54zsi/diff",
+          "WorkDir": "/var/lib/docker/overlay2/svaibf1ghre1xvghxvhs54zsi/work"
+        },
+        "Name": "overlay2"
+      },
+      "RootFS": {
+        "Type": "layers",
+        "Layers": [
+          "sha256:a5d6d345f6afa08d7c31272055746d60a838b290bfcc82c0a23e8e984d61a933",
+          "sha256:15239e16ba8b67101747ebe42fecc10c2c0cd24e43645959add815500c1d6769",
+          "sha256:2fb9adeb99a2773f9f7d1e14c8f6fb518c555fb00e0fca9d565574df2a1eba26",
+          "sha256:34b1ae7ada6487ce6ae41527853b82503ece47736f7755ac5c20ec03ea4b63c2",
+          "sha256:06ea1be25d77bde72b3b178353509114243522630610e5ae244e84b1a2e96ca8",
+          "sha256:cf324fcd652e22f0e2d1e9b73e63a9620ee5faa33e092fdd1dc0b9214cfe9089",
+          "sha256:e783b7ddeac7478a2b441b3aaa708a11876ecd99f6e4708e3769f2f7c4c63777",
+          "sha256:c940d827419bf6ef0fbb3fa6f00defb8b075670b016c1211cc351ae99a94a655",
+          "sha256:db7d6b1425849a17509ea894e267ddb8ebb1e438cb5d82ab462603045d14e8f0",
+          "sha256:9e52d6d9ad0bf58a847bd0345a250659d2277d9b3eb15214af942bbaca574992",
+          "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+        ]
+      },
+      "Metadata": {
+        "LastTagTime": "2026-11-04T20:45:05.369902381+08:00"
+      },
+      "Config": {
+        "Cmd": null,
+        "Entrypoint": [
+          "sh",
+          "-c",
+          "exec python /opt/models/$AISYS_MODEL/run.py"
+        ],
+        "Env": [
+          "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          "LANG=C.UTF-8",
+          "GPG_KEY=A035C8C19219BA821ECEA86B64E628F8D684696D",
+          "PYTHON_VERSION=3.11.18",
+          "PYTHON_SHA256=9120e0a653868f6e3698d36cdd99e5a58903ec9469e448f21d98f7b16d8fa290",
+          "PYTHONUNBUFFERED=1",
+          "PYTHONDONTWRITEBYTECODE=1",
+          "PIP_NO_CACHE_DIR=1",
+          "AISYS_OUTPUT_DIR=/output",
+          "AISYS_DATASET_DIR=/data/dataset",
+          "AISYS_TASK=train",
+          "AISYS_MODEL=tcn"
+        ],
+        "Labels": null,
+        "OnBuild": null,
+        "User": "",
+        "Volumes": null,
+        "WorkingDir": "/output"
+      }
+    },
+    {
+      "Id": "sha256:dd25e4219688d66c12cdb0e995b0ff863606ecb1b7fba6e8580146530df51394",
+      "RepoTags": [
+        "informer:v1"
+      ],
+      "RepoDigests": [],
+      "Parent": "",
+      "Comment": "buildkit.dockerfile.v0",
+      "Created": "2026-11-04T20:39:26.578033662+08:00",
+      "DockerVersion": "",
+      "Author": "",
+      "Architecture": "amd64",
+      "Os": "linux",
+      "Size": 5591668839,
+      "GraphDriver": {
+        "Data": {
+          "LowerDir": "/var/lib/docker/overlay2/obvdvnuvpe803txnioyxwv568/diff:/var/lib/docker/overlay2/i2q8a4t6kbsdie1pyvbhhxsh5/diff:/var/lib/docker/overlay2/3kqh19s0lcncbfukuye53swge/diff:/var/lib/docker/overlay2/tu09uy0502azky895lcrrmu2v/diff:/var/lib/docker/overlay2/onda30ynpgsu9ryawap8i3w5u/diff:/var/lib/docker/overlay2/vq1qfggvwxh63rs6boq3hygzp/diff:/var/lib/docker/overlay2/2197b6f0cf71ca400badd6fb827e416975a0dca74c3191ef2890ed5bc1633bf8/diff:/var/lib/docker/overlay2/66fae3a75eeb018e789ca5bbf6227efd220a7df313edfba115b28fdcdc293bf5/diff:/var/lib/docker/overlay2/86023f1a760addd642fb6e452a3e7e99c250ac70c519ffe4a56fbb377a7135db/diff:/var/lib/docker/overlay2/57cadf4666651181de288b755ea4058cef20c80e8fc89f31869b56e3aa03792f/diff",
+          "MergedDir": "/var/lib/docker/overlay2/0i8l3brko9cu4iaz6ejdhbk95/merged",
+          "UpperDir": "/var/lib/docker/overlay2/0i8l3brko9cu4iaz6ejdhbk95/diff",
+          "WorkDir": "/var/lib/docker/overlay2/0i8l3brko9cu4iaz6ejdhbk95/work"
+        },
+        "Name": "overlay2"
+      },
+      "RootFS": {
+        "Type": "layers",
+        "Layers": [
+          "sha256:a5d6d345f6afa08d7c31272055746d60a838b290bfcc82c0a23e8e984d61a933",
+          "sha256:15239e16ba8b67101747ebe42fecc10c2c0cd24e43645959add815500c1d6769",
+          "sha256:2fb9adeb99a2773f9f7d1e14c8f6fb518c555fb00e0fca9d565574df2a1eba26",
+          "sha256:34b1ae7ada6487ce6ae41527853b82503ece47736f7755ac5c20ec03ea4b63c2",
+          "sha256:06ea1be25d77bde72b3b178353509114243522630610e5ae244e84b1a2e96ca8",
+          "sha256:cf324fcd652e22f0e2d1e9b73e63a9620ee5faa33e092fdd1dc0b9214cfe9089",
+          "sha256:e783b7ddeac7478a2b441b3aaa708a11876ecd99f6e4708e3769f2f7c4c63777",
+          "sha256:c940d827419bf6ef0fbb3fa6f00defb8b075670b016c1211cc351ae99a94a655",
+          "sha256:db7d6b1425849a17509ea894e267ddb8ebb1e438cb5d82ab462603045d14e8f0",
+          "sha256:b3b0fa1fa104fb93a2c4ad2f66cab7a205ac19b1e6c6b16af48533dc6e23649f",
+          "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+        ]
+      },
+      "Metadata": {
+        "LastTagTime": "2026-11-04T20:45:05.45498095+08:00"
+      },
+      "Config": {
+        "Cmd": null,
+        "Entrypoint": [
+          "sh",
+          "-c",
+          "exec python /opt/models/$AISYS_MODEL/run.py"
+        ],
+        "Env": [
+          "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          "LANG=C.UTF-8",
+          "GPG_KEY=A035C8C19219BA821ECEA86B64E628F8D684696D",
+          "PYTHON_VERSION=3.11.18",
+          "PYTHON_SHA256=9120e0a653868f6e3698d36cdd99e5a58903ec9469e448f21d98f7b16d8fa290",
+          "PYTHONUNBUFFERED=1",
+          "PYTHONDONTWRITEBYTECODE=1",
+          "PIP_NO_CACHE_DIR=1",
+          "AISYS_OUTPUT_DIR=/output",
+          "AISYS_DATASET_DIR=/data/dataset",
+          "AISYS_TASK=train",
+          "AISYS_MODEL=informer"
+        ],
+        "Labels": null,
+        "OnBuild": null,
+        "User": "",
+        "Volumes": null,
+        "WorkingDir": "/output"
+      }
+    }
+  ],
+  "supersededBy": "five-models-decoupling-2026-11-04.json"
+}

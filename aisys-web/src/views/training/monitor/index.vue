@@ -29,7 +29,7 @@ const loading = ref(false);
 const task = ref<TrainingTask | null>(null);
 
 const chartRef = ref();
-const { setOptions } = useECharts(chartRef, {
+const { setOptions, resize } = useECharts(chartRef, {
   theme,
   renderer: "svg"
 });
@@ -140,6 +140,7 @@ function buildChartOption(points: TrainingMetricPoint[]) {
     )
   }));
   return {
+    animation: false,
     title: { text: "训练指标", left: "center" },
     tooltip: { trigger: "axis" },
     legend: { data: keys, top: 40 },
@@ -248,12 +249,16 @@ function stopPolling() {
   }
 }
 
+let chartObserver: ResizeObserver | null = null;
 onMounted(() => {
+  chartObserver = new ResizeObserver(() => resize());
+  if (chartRef.value) chartObserver.observe(chartRef.value);
   reload();
   startPolling();
 });
 
 onBeforeUnmount(() => {
+  chartObserver?.disconnect();
   stopPolling();
 });
 

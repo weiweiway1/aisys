@@ -663,8 +663,9 @@ public class EvaluationTaskServiceImpl implements EvaluationTaskService {
                     Map<String, Object> v = resp.data();
                     msg.setImageTarRelPath((String) v.get("storagePath"));
                     Object cfg = v.get("config");
-                    if (cfg instanceof Map<?, ?> cm && cm.get("imageName") != null) {
-                        msg.setImageName(String.valueOf(cm.get("imageName")));
+                    if (cfg instanceof Map<?, ?> cm) {
+                        if (cm.get("imageName") != null) msg.setImageName(String.valueOf(cm.get("imageName")));
+                        msg.setEnv(EvaluationContainerConfig.environment(cm));
                     }
                     // 改进：同时检查 storagePath 和 imageName（至少需要 storagePath，但 imageName 为空时警告）
                     resolved = msg.getImageTarRelPath() != null;

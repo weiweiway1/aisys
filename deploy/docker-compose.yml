@@ -182,12 +182,16 @@ services:
     environment:
       <<: *backend-env
       JAVA_XMX: "288m"
-      # LLM 评测报告生成配置（值来自 deploy/.env；改 .env 后 `docker compose up -d evaluation` 即生效，无需 --build）
-      LLM_URL: ${LLM_URL:-http://host.docker.internal:11434/api/generate}
+      # 从外部文件加载模型列表；挂载整个目录以兼容编辑器替换文件的保存方式。
+      SPRING_CONFIG_ADDITIONAL_LOCATION: file:/app/config/llm.yml
+      # .env 仅保存模型 API Key；其他模型参数统一在 config/llm.yml 中修改。
+      # 改 Key 后 `docker compose up -d --no-deps --no-build evaluation`，无需编译。
       LLM_API_KEY: ${LLM_API_KEY:-}
-      LLM_MODEL: ${LLM_MODEL:-qwen2:latest}
-      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-120}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      SILICONFLOW_API_KEY: ${SILICONFLOW_API_KEY:-}
     env_file: [./secrets/jwt.env]
+    volumes:
+      - ./config:/app/config:ro
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -232,6 +236,7 @@ services:
       ENROLL_TOKEN: dev-enroll-token
       AGENT_TOKEN: ""
       DOCKER_HOST_SOCKET: "true"
+      GPU_PROBE_IMAGE: ${AISYS_GPU_PROBE_IMAGE:-}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       # 任务工作目录与宿主共享：agent 经宿主 docker.sock 拉起模型容器时，-v 绑定路径在宿主侧可解析，

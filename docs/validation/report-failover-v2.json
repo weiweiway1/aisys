@@ -1,0 +1,24 @@
+{
+  "checkedAt": "2026-11-04T12:04:21.017982+00:00",
+  "taskId": 2,
+  "reportId": 18,
+  "localService": "intentionally stopped for user failover test",
+  "attempts": [
+    {
+      "provider": "local-qwen",
+      "error": "ConnectException"
+    },
+    {
+      "provider": "openrouter-gemma",
+      "error": "HTTP 429"
+    },
+    {
+      "provider": "siliconflow-free",
+      "skipped": "API Key not configured"
+    }
+  ],
+  "failoverTriggered": true,
+  "reportGenerationSucceeded": false,
+  "evaluationUnitTestsPassed": 42,
+  "reportQualityAcceptance": "not completed"
+}

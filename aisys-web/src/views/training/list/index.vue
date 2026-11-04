@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { h, ref, reactive, onMounted } from "vue";
+import { h, ref, reactive, onMounted, onUnmounted, onActivated, onDeactivated } from "vue";
 import { useRouter } from "vue-router";
 import {
   ElMessage,
@@ -304,8 +304,18 @@ function goMonitor(row: TrainingTask) {
   router.push(`/training/monitor/${row.id}`);
 }
 
-async function onSearch() {
-  loading.value = true;
+let pollTimer: ReturnType<typeof setTimeout> | null = null;
+let pageActive = true;
+let requestId = 0;
+function clearPollTimer() {
+  if (pollTimer) clearTimeout(pollTimer);
+  pollTimer = null;
+}
+
+async function onSearch(silent = false) {
+  clearPollTimer();
+  const currentRequest = ++requestId;
+  if (!silent) loading.value = true;
   try {
     const res = await getTaskList({
       page: query.page,
@@ -313,6 +323,7 @@ async function onSearch() {
       keyword: query.keyword,
       status: query.status
     });
+    if (currentRequest !== requestId || !pageActive) return;
     if (res.code === 0 && res.data) {
       dataList.value = res.data.items ?? [];
       total.value = res.data.total ?? 0;
@@ -320,12 +331,17 @@ async function onSearch() {
       pagination.currentPage = query.page;
       pagination.pageSize = query.size;
     } else {
-      ElMessage.error(res.message || "查询失败");
+      if (!silent) ElMessage.error(res.message || "查询失败");
     }
   } catch (e: any) {
-    ElMessage.error(e?.message || "查询失败");
+    if (!silent && currentRequest === requestId) ElMessage.error(e?.message || "查询失败");
   } finally {
-    loading.value = false;
+    if (currentRequest === requestId) {
+      loading.value = false;
+      if (pageActive && dataList.value.some(row => ["pending", "queued", "running"].includes(row.status))) {
+        pollTimer = setTimeout(() => onSearch(true), 3000);
+      }
+    }
   }
 }
 
@@ -360,8 +376,19 @@ function canStop(status: string) {
   return ["running", "queued", "pending"].includes(status);
 }
 
-onMounted(() => {
-  onSearch();
+onMounted(() => { onSearch(); });
+function pausePolling() {
+  pageActive = false;
+  ++requestId;
+  clearPollTimer();
+}
+onUnmounted(pausePolling);
+onDeactivated(pausePolling);
+onActivated(() => {
+  if (!pageActive) {
+    pageActive = true;
+    onSearch();
+  }
 });
 </script>
 

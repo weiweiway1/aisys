@@ -12,22 +12,24 @@ import (
 
 // Agent 配置（环境变量注入，DDD 7.1）。
 type Config struct {
-	PlatformAddr    string // resource 服务地址 host:port
-	EnrollToken     string // enrollment token（注册用，与服务端 aisys.resource.enroll-token 比对）
-	AgentId         string // 注册后获得
-	AgentToken      string // 注册后下发的长期 token
-	NodeName        string
-	IPAddress       string
-	AgentVersion    string
-	HeartbeatSec    int
-	TaskImage       string // CPU 模拟训练/评测镜像（默认 python:3.11-slim）
-	HostDockerSock  bool   // 是否挂载了宿主 docker.sock
-	TotalDiskBytes  int64  // 节点磁盘总量（NODE_DISK_GB 覆盖，0=自动检测）
-	WorkDir         string // 任务工作目录基址：必须与宿主机共享（bind mount），否则 docker run 的 -v 绑定路径在宿主侧不存在，容器看不到挂载内容
+	GPUProbeImage  string // optional locally installed image providing nvidia-smi
+	PlatformAddr   string // resource 服务地址 host:port
+	EnrollToken    string // enrollment token（注册用，与服务端 aisys.resource.enroll-token 比对）
+	AgentId        string // 注册后获得
+	AgentToken     string // 注册后下发的长期 token
+	NodeName       string
+	IPAddress      string
+	AgentVersion   string
+	HeartbeatSec   int
+	TaskImage      string // CPU 模拟训练/评测镜像（默认 python:3.11-slim）
+	HostDockerSock bool   // 是否挂载了宿主 docker.sock
+	TotalDiskBytes int64  // 节点磁盘总量（NODE_DISK_GB 覆盖，0=自动检测）
+	WorkDir        string // 任务工作目录基址：必须与宿主机共享（bind mount），否则 docker run 的 -v 绑定路径在宿主侧不存在，容器看不到挂载内容
 }
 
 func loadConfig() *Config {
 	c := &Config{
+		GPUProbeImage:  env("GPU_PROBE_IMAGE", ""),
 		PlatformAddr:   env("PLATFORM_ADDR", "resource:8006"),
 		EnrollToken:    env("ENROLL_TOKEN", ""),
 		AgentId:        env("AGENT_ID", ""),
@@ -59,7 +61,13 @@ func env(k, d string) string {
 	}
 	return d
 }
-func atoi(s string, d int) int { v, err := strconv.Atoi(s); if err != nil { return d }; return v }
+func atoi(s string, d int) int {
+	v, err := strconv.Atoi(s)
+	if err != nil {
+		return d
+	}
+	return v
+}
 
 func main() {
 	cfg := loadConfig()

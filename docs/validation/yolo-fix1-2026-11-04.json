@@ -1,0 +1,300 @@
+{
+  "date": "2026-11-04",
+  "scope": "original container and build validation passed; fix1 model uploaded and verified; platform task 3 completed with 3000 samples and matching metrics",
+  "adapterSha256": "467c26dd937eb0503cd677e797492624ab96678c916771e94fc6008f847fa946",
+  "weightSha256": "3d92b434c0126644ee5599b5296df2e6d350512aaeb13be3521b09e9d37f7cad",
+  "localRuntime": {
+    "python": "3.11.7",
+    "torch": "2.11.0+cu130",
+    "device": "cpu"
+  },
+  "originalImageRuntime": {
+    "python": "3.11.15",
+    "torch": "2.13.0+cpu",
+    "ultralytics": "8.4.107"
+  },
+  "checks": {
+    "pythonUnitTests": {
+      "passed": 11,
+      "framework": "Ultralytics 8.4.107 extracted from original image, with its filelock package"
+    },
+    "frontendProductionBuild": "passed",
+    "javaHelperSmoke": "passed with JDK 21; subsequent full JDK 25/Maven verification also passed",
+    "goTests": "passed on host: golang:1.24, go test -race -count=1 ./...; CGO_ENABLED=0 go build succeeded",
+    "shellSyntax": "passed",
+    "javaMavenHost": {
+      "status": "passed",
+      "runtime": "maven:3.9-eclipse-temurin-25",
+      "tests": 28,
+      "suites": [
+        {
+          "tests": 1,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0,
+          "class": "com.aisys.evaluation.config.LlmPropertiesTest"
+        },
+        {
+          "tests": 1,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0,
+          "class": "com.aisys.evaluation.service.impl.EvaluationResultPersistenceTest"
+        },
+        {
+          "tests": 2,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0,
+          "class": "com.aisys.evaluation.service.impl.EvaluationContainerConfigTest"
+        },
+        {
+          "tests": 21,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0,
+          "class": "com.aisys.evaluation.client.LlmClientTest"
+        },
+        {
+          "tests": 3,
+          "errors": 0,
+          "failures": 0,
+          "skipped": 0,
+          "class": "com.aisys.resource.mq.EvaluationResultPayloadTest"
+        }
+      ],
+      "log": "/tmp/aisys-yolo-fix1-verify-IEMUH4/verify.log"
+    },
+    "javaTargetedAfterFix": {
+      "runtime": "local JDK 21; JUnit 6.0.3, Mockito 5.23.0; dependency versions from host Maven report",
+      "results": [
+        {
+          "class": "LlmClientTest",
+          "tests": 21,
+          "failures": 0,
+          "errors": 0,
+          "report": "/tmp/aisys-yolo-fix1-java-tests/reports/TEST-junit-jupiter.xml"
+        },
+        {
+          "class": "EvaluationResultPayloadTest",
+          "tests": 3,
+          "failures": 0,
+          "errors": 0,
+          "report": "/tmp/aisys-yolo-fix1-java-tests/resource-reports/TEST-junit-jupiter.xml"
+        }
+      ],
+      "limitation": "This targeted run used JDK 21; subsequent full JDK 25 Maven verification passed (see javaMavenHost)"
+    },
+    "originalContainerPython": {
+      "status": "passed",
+      "tests": 11
+    },
+    "serviceImagesBuilt": [
+      "aisys-agent",
+      "aisys-evaluation",
+      "aisys-resource",
+      "aisys-web"
+    ]
+  },
+  "smoke": {
+    "type": "result",
+    "status": "completed",
+    "progress": 100,
+    "result": {
+      "metrics": {
+        "top1_acc": 0.6875,
+        "top5_acc": 1.0
+      },
+      "sampleCount": 16,
+      "split": "test",
+      "classCount": 8,
+      "metrics_file": "/tmp/aisys-yolo-fix/image-smoke-output-2/eval/eval_run/metrics.json",
+      "weights": "/home/lab/huiYan/aisys/model/yoloV3/weights/best.pt"
+    }
+  },
+  "fullWithInstalledUltralytics8431": {
+    "type": "result",
+    "status": "completed",
+    "progress": 100,
+    "result": {
+      "metrics": {
+        "top1_acc": 0.800000011920929,
+        "top5_acc": 0.9993333220481873
+      },
+      "sampleCount": 3000,
+      "split": "test",
+      "classCount": 8,
+      "metrics_file": "/tmp/aisys-yolo-fix/full-output/eval/eval_run/metrics.json",
+      "weights": "/home/lab/huiYan/aisys/model/yoloV3/weights/best.pt"
+    }
+  },
+  "fullWithImageUltralytics84107": {
+    "type": "result",
+    "status": "completed",
+    "progress": 100,
+    "result": {
+      "metrics": {
+        "top1_acc": 0.800000011920929,
+        "top5_acc": 0.9993333220481873
+      },
+      "sampleCount": 3000,
+      "split": "test",
+      "classCount": 8,
+      "metrics_file": "/tmp/aisys-yolo-fix/image-full-output/eval/eval_run/metrics.json",
+      "weights": "/home/lab/huiYan/aisys/model/yoloV3/weights/best.pt"
+    }
+  },
+  "baseline": {
+    "imageConfig": "blobs/sha256/1fbac2c59ec3f278a975b7d01ee0c1d8f09dd221dceff95c9fd98f077a2904a2",
+    "files": {
+      "opt/aisys/weights/best.pt": {
+        "sha256": "3d92b434c0126644ee5599b5296df2e6d350512aaeb13be3521b09e9d37f7cad",
+        "size": 2986301
+      },
+      "opt/aisys/run.py": {
+        "sha256": "6245b6ac8b306ae7eaa11b3865248cf0090cc2507d0e681ed63882d14079c4ee",
+        "size": 34312
+      },
+      "usr/local/lib/python3.11/site-packages/ultralytics/engine/validator.py": {
+        "sha256": "b09f2b76013acf73d485526f48a57bbc0db10a8eaa69a1f827f503b317803d8a",
+        "size": 19539
+      },
+      "usr/local/lib/python3.11/site-packages/ultralytics/models/yolo/classify/val.py": {
+        "sha256": "069d235b6ecd25b15c45c9a34f4d258e3c19fdd40a701b0e00561bd52486388e",
+        "size": 10559
+      }
+    }
+  },
+  "limitations": [
+    "Local source dataset was not compared byte-for-byte with the uploaded ZIP; platform evaluation used the uploaded dataset successfully.",
+    "Browser upload proxy /s3-upload/ was not repaired; model upload used platform-signed URLs through the object-store port with the signed Host preserved.",
+    "No automated browser rendering check or separate direct database query was performed; persisted results were verified through the authenticated API."
+  ],
+  "previousHostFailures": [
+    {
+      "status": "failed before resource and image builds",
+      "finishedAt": "2026-11-04T05:28:04Z",
+      "evaluationTests": 25,
+      "errors": 10,
+      "cause": "LlmClientTest nested Mockito stubbing; source fixed after this run",
+      "log": "/tmp/aisys-yolo-fix1-verify-NDu3kZ/verify.log"
+    }
+  ],
+  "hostVerification": {
+    "outputDir": "/tmp/aisys-yolo-fix1-verify-IEMUH4",
+    "runtime": {
+      "weightSha256": "3d92b434c0126644ee5599b5296df2e6d350512aaeb13be3521b09e9d37f7cad",
+      "versions": {
+        "ultralytics": "8.4.107",
+        "torch": "2.13.0+cpu",
+        "torchvision": "0.28.0+cpu"
+      }
+    },
+    "smoke": {
+      "type": "result",
+      "status": "completed",
+      "progress": 100,
+      "result": {
+        "metrics": {
+          "top1_acc": 0.6875,
+          "top5_acc": 1.0
+        },
+        "sampleCount": 16,
+        "split": "test",
+        "classCount": 8,
+        "metrics_file": "/output/eval/eval_run/metrics.json",
+        "weights": "/opt/aisys/weights/best.pt"
+      }
+    },
+    "full": {
+      "type": "result",
+      "status": "completed",
+      "progress": 100,
+      "result": {
+        "metrics": {
+          "top1_acc": 0.800000011920929,
+          "top5_acc": 0.9993333220481873
+        },
+        "sampleCount": 3000,
+        "split": "test",
+        "classCount": 8,
+        "metrics_file": "/output/eval/eval_run/metrics.json",
+        "weights": "/opt/aisys/weights/best.pt"
+      }
+    },
+    "fullMetricsFile": "docs/validation/yolo-fix1-2026-11-04-container-metrics.json",
+    "testManifestSha256": "e97a871aefc93cdef1dd63f8801ca374ab7bfd66d37a7745ea5e998403254a41",
+    "sourceHead": "346ce4e14749aec202dfe94b2cf557cc61754c9a",
+    "sourceChecksumFile": "/tmp/aisys-yolo-fix1-verify-IEMUH4/changed-source.sha256",
+    "rollbackServiceImages": {
+      "aisys-web": "sha256:777d0028c2195b708184f7ed741dd40238d0bdef7001d9ff76783d120192c219",
+      "aisys-agent": "sha256:c7b6db38c0151a15401aa8144ca1311e04345324937ac13ccec0fccc537c0544",
+      "aisys-evaluation": "sha256:234ef5d8a210ff6432209eb33921151a68c65a6d50c4a367cad3c2cb83e6a0a4",
+      "aisys-resource": "sha256:32588b1142b0054bbb4ae3618dc9d7edc4ad614dc5cedc319d20f774d17c2ac4"
+    }
+  },
+  "modelArtifact": {
+    "path": "/tmp/aisys-yolo-fix1-verify-IEMUH4/yolo-v1-fix1.tar",
+    "sizeBytes": 2072029184,
+    "sha256": "8e9204fdd81191cb72cbf10a331b1f46365d85bc4fd44730d06c3e2a27751c3e",
+    "imageId": "sha256:da267b46c29ab71089e22cadfe2df5040cf988c8d7df4cd45491d8a224ed954e",
+    "tag": "yolo:v1-fix1",
+    "adapterSha256": "467c26dd937eb0503cd677e797492624ab96678c916771e94fc6008f847fa946",
+    "baseImageId": "sha256:1fbac2c59ec3f278a975b7d01ee0c1d8f09dd221dceff95c9fd98f077a2904a2",
+    "baseLayersPreserved": true,
+    "adapterMatchesWorkspace": true,
+    "independentArchiveVerification": "passed"
+  },
+  "oldVersionRerun": {
+    "taskId": 2,
+    "status": "failed",
+    "modelVersionIds": [
+      2
+    ],
+    "startedAt": "2026-11-04T05:45:53.840123Z",
+    "completedAt": "2026-11-04T05:46:05.010295Z",
+    "errorMessage": "exit status 1",
+    "registeredVersionsAtCheck": [
+      {
+        "id": 2,
+        "version": "v1",
+        "config": {
+          "imageName": "yolo:v1"
+        }
+      }
+    ],
+    "note": "User reran original task before deployment; this run used yolo:v1 and is not a fix1 validation."
+  },
+  "publishedVersion": {
+    "modelId": 1,
+    "versionId": 3,
+    "version": "v1-fix1",
+    "status": "ready",
+    "storagePath": "models/1/v1-fix1/model.bin",
+    "sizeBytes": 2072029184,
+    "downloadedSha256": "8e9204fdd81191cb72cbf10a331b1f46365d85bc4fd44730d06c3e2a27751c3e",
+    "downloadVerified": true
+  },
+  "platformAcceptance": {
+    "taskId": 3,
+    "modelVersionId": 3,
+    "resultId": 3,
+    "status": "completed",
+    "sampleCount": 3000,
+    "metrics": {
+      "top1_acc": 0.800000011920929,
+      "top5_acc": 0.9993333220481873
+    },
+    "startedAt": "2026-11-04T05:54:40.245044Z",
+    "completedAt": "2026-11-04T05:55:21.052469Z",
+    "evidenceFile": "docs/validation/yolo-fix1-2026-11-04-platform.json",
+    "finalNodeStatus": "online",
+    "finalNodeRunningTasks": 0,
+    "finalCheckAt": "2026-11-04T05:57:04.321190604Z"
+  },
+  "gatewayRecovery": {
+    "resourceEndpointStatus": 200,
+    "userRestartedGateway": true,
+    "note": "Resource API recovered after gateway restart; direct resource health and actual evaluation had remained healthy. Specific cached-address cause not independently proven."
+  }
+}

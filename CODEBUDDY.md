@@ -31,7 +31,7 @@ mvn -pl aisys-training test                              # run a module's tests
 ```bash
 cd aisys-web
 pnpm install
-pnpm dev           # dev server on :8848, proxies /api and /ws to http://localhost:8080 (gateway)
+pnpm dev           # dev server on :5173, proxies /api and /ws to http://localhost:8080 (gateway)
 pnpm build         # production build (output dist/)
 pnpm typecheck     # vue-tsc type check
 pnpm lint          # eslint + prettier + stylelint

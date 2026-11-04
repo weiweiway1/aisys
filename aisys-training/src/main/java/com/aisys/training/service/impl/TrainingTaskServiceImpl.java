@@ -66,6 +66,7 @@ public class TrainingTaskServiceImpl implements TrainingTaskService {
     private String defaultImage;  // 配置化默认镜像（留空则必须显式提供）
 
     // 复用最近降采样窗口的内存态（per-task 最近一次写入 ts）—— 简单窗口去抖；多实例下重复写可接受。
+    private final Map<Long, Long> lastMetricStep = new java.util.concurrent.ConcurrentHashMap<>();
     private final Map<Long, Instant> lastMetricTs = new java.util.concurrent.ConcurrentHashMap<>();
 
     public TrainingTaskServiceImpl(TrainingTaskMapper taskMapper,
@@ -388,10 +389,10 @@ public class TrainingTaskServiceImpl implements TrainingTaskService {
     public void handleMetricsEvent(com.aisys.training.mq.TaskMetricsEvent ev) {
         Instant now = ev.getTs() != null ? ev.getTs() : Instant.now();
         Instant last = lastMetricTs.get(ev.getTaskId());
-        if (last != null && Duration.between(last, now).getSeconds() < downsampleSeconds) {
+        if (last != null && Objects.equals(ev.getStep(), lastMetricStep.get(ev.getTaskId()))
+                && Duration.between(last, now).getSeconds() < downsampleSeconds) {
             return; // 窗口内跳过
         }
-        lastMetricTs.put(ev.getTaskId(), now);
         TaskMetric m = new TaskMetric();
         m.setTaskId(ev.getTaskId());
         m.setTenantId(ev.getTenantId() != null ? ev.getTenantId() : UserContext.getTenantId());
@@ -399,6 +400,9 @@ public class TrainingTaskServiceImpl implements TrainingTaskService {
         m.setStep(ev.getStep());
         m.setMetrics(toJson(ev.getMetrics()));
         taskMetricMapper.insert(m);
+        lastMetricTs.put(ev.getTaskId(), now);
+        if (ev.getStep() != null) lastMetricStep.put(ev.getTaskId(), ev.getStep());
+        else lastMetricStep.remove(ev.getTaskId());
     }
 
     // ============== 私有辅助 ==============
@@ -443,6 +447,7 @@ public class TrainingTaskServiceImpl implements TrainingTaskService {
 
         // 「每个模型是一个容器」：从 containerSpec 取镜像/数据集信息，下发 Resource 预签名后转 Agent
         String taskMode = "train";
+        Map<?, ?> modelOptions = Map.of();
         Map<String, Object> cs = fromJsonMap(t.getContainerSpec());
         if (cs != null) {
             msg.setImageName((String) cs.get("imageName"));
@@ -453,11 +458,12 @@ public class TrainingTaskServiceImpl implements TrainingTaskService {
         }
 
         // 「每个模型是一个容器」：主动查询模型版本补充镜像信息（与评测服务对称）
-        if (t.getModelVersionId() != null && (msg.getImageName() == null || msg.getImageName().isBlank())) {
+        if (t.getModelVersionId() != null) {
             try {
                 var resp = modelClient.getVersionById(t.getModelVersionId());
                 if (resp != null && resp.isSuccess() && resp.data() != null) {
                     Map<String, Object> v = resp.data();
+                    if (v.get("config") instanceof Map<?, ?> options) modelOptions = options;
                     // 补充 imageName
                     if (msg.getImageName() == null || msg.getImageName().isBlank()) {
                         Object cfg = v.get("config");
@@ -484,10 +490,15 @@ public class TrainingTaskServiceImpl implements TrainingTaskService {
                     "训练任务缺少镜像信息，请检查模型版本配置或 containerSpec.imageName（modelVersionId=" + t.getModelVersionId() + "）");
         }
 
+        if (modelOptions.get("maxGpuCount") instanceof Number maxGpu && spec != null && spec.gpuCount() > maxGpu.intValue()) {
+            throw new BusinessException(TrainingErrorCode.INVALID_PARAM, "该模型最多支持 " + maxGpu.intValue() + " 个 GPU");
+        }
         msg.setTaskMode(taskMode);
 
         // 注入容器环境变量（Agent 透传给统一脚本）
         Map<String, String> env = new HashMap<>();
+        env.putAll(TrainingContainerConfig.environment(modelOptions));
+        env.put("AISYS_DEVICE", spec != null && spec.gpuCount() > 0 ? "cuda:0" : "cpu");
         if (t.getHyperparameters() != null && !t.getHyperparameters().isBlank()) {
             env.put("AISYS_HYPERPARAMS", t.getHyperparameters());
         }

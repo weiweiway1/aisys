@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed } from "vue";
+import { ref, onMounted, onUnmounted, computed, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { ElMessage, ElButton, ElTag, ElSkeleton } from "element-plus";
 import {
@@ -10,6 +10,7 @@ import {
 import ArrowLeft from "~icons/ep/arrow-left";
 import Refresh from "~icons/ep/refresh";
 import Download from "~icons/ep/download";
+import Loading from "~icons/ep/loading";
 import Document from "~icons/ri/file-text-line";
 import { useRenderIcon } from "@/components/ReIcon/src/hooks";
 
@@ -22,13 +23,19 @@ const taskId = computed(() => Number(route.params.id));
 // ---- 状态 ----
 const loading = ref(true);
 const generating = ref(false);
-const report = ref<any>(null);       // 报告数据
-const results = ref<any[]>([]);       // 评测结果（用于展示指标概览）
-const rawMd = ref("");               // Markdown 原文（用于渲染）
-let pollTimer: ReturnType<typeof setTimeout> | null = null;   // 轮询定时器
+const report = ref<any>(null); // 报告数据
+const results = ref<any[]>([]); // 评测结果（用于展示指标概览）
+const rawMd = ref(""); // Markdown 原文（用于渲染）
+let loadVersion = 0;
+let generationBaseline: number | null | undefined;
+let disposed = false;
+let pollTimer: ReturnType<typeof setTimeout> | null = null; // 轮询定时器
 
 /** 状态映射 */
-const statusConfig: Record<string, { type: string; label: string; color: string }> = {
+const statusConfig: Record<
+  string,
+  { type: string; label: string; color: string }
+> = {
   pending: { type: "info", label: "等待生成", color: "#909399" },
   generating: { type: "warning", label: "正在生成中...", color: "#E6A23C" },
   completed: { type: "success", label: "已完成", color: "#67C23A" },
@@ -36,12 +43,15 @@ const statusConfig: Record<string, { type: string; label: string; color: string 
 };
 
 const currentStatus = computed(() => report.value?.status ?? "pending");
-const statusInfo = computed(() => statusConfig[currentStatus.value] || statusConfig.pending);
+const statusInfo = computed(
+  () => statusConfig[currentStatus.value] || statusConfig.pending
+);
 
 // ---- 加载数据 ----
 async function loadData() {
   if (!taskId.value) return;
-  loading.value = true;
+  const version = loadVersion;
+  loading.value = report.value == null;
 
   try {
     // 并行加载报告和评测结果
@@ -50,14 +60,24 @@ async function loadData() {
       getEvaluationTaskResults(taskId.value)
     ]);
 
+    if (disposed || version !== loadVersion) return;
     if (reportRes?.code === 0 && reportRes.data) {
+      // 后台尚未认领新请求时，旧失败/完成记录不能覆盖本次“正在生成”。
+      const olderGeneration =
+        reportRes.data.id === generationBaseline ||
+        (generationBaseline != null &&
+          reportRes.data.id != null &&
+          reportRes.data.id < generationBaseline);
+      if (
+        generationBaseline !== undefined &&
+        olderGeneration &&
+        reportRes.data.status !== "generating"
+      ) {
+        return;
+      }
+      generationBaseline = undefined;
       report.value = reportRes.data;
       rawMd.value = reportRes.data.contentMd || "";
-      // 如果状态是生成中，5 秒后自动轮询
-      if (reportRes.data.status === "generating") {
-        clearPollTimer();
-        pollTimer = setTimeout(loadData, 5000);
-      }
     }
 
     if (resultsRes?.code === 0 && resultsRes.data) {
@@ -66,7 +86,12 @@ async function loadData() {
   } catch (e: any) {
     console.error("加载报告失败:", e);
   } finally {
-    loading.value = false;
+    if (!disposed && version === loadVersion) {
+      loading.value = false;
+      clearPollTimer();
+      if (currentStatus.value === "generating")
+        pollTimer = setTimeout(loadData, 3000);
+    }
   }
 }
 
@@ -80,34 +105,47 @@ function clearPollTimer() {
 
 // ---- 重新生成 ----
 async function handleRegenerate() {
-  if (!taskId.value) return;
+  if (!taskId.value || generating.value || currentStatus.value === "generating")
+    return;
+  const version = ++loadVersion;
+  generationBaseline = report.value?.id ?? null;
+  clearPollTimer();
   generating.value = true;
+  loading.value = false;
+  report.value = { ...report.value, status: "generating", errorMessage: null };
   try {
     const res = await regenerateEvaluationReport(taskId.value, true);
-    if (res?.code === 0) {
-      ElMessage.success("已触发报告生成，请稍候刷新");
-      // 进入 generating 状态，开始轮询
-      rawMd.value = "";
-      report.value = { ...report.value, status: "generating" };
-      clearPollTimer();
-      pollTimer = setTimeout(loadData, 3000);
-    } else {
-      ElMessage.error(res?.message || "触发失败");
-    }
+    if (disposed || version !== loadVersion) return;
+    if (res?.code !== 0) throw new Error(res?.message || "提交生成请求失败");
+    ElMessage.success("已提交报告生成请求，完成后将自动显示");
+    await loadData();
   } catch (e: any) {
-    ElMessage.error(e?.message || "触发失败");
+    if (disposed || version !== loadVersion) return;
+    generationBaseline = undefined;
+    report.value = {
+      ...report.value,
+      status: "failed",
+      errorMessage: `提交生成请求失败：${e?.message || "请稍后重试"}`
+    };
+    ElMessage.error(report.value.errorMessage);
   } finally {
-    generating.value = false;
+    if (version === loadVersion) generating.value = false;
   }
 }
 
 // ---- 下载 ----
 function handleDownloadMd() {
-  window.open(`/api/v1/evaluation/tasks/${taskId.value}/report/download/md`, "_blank");
+  window.open(
+    `/api/v1/evaluation/tasks/${taskId.value}/report/download/md`,
+    "_blank"
+  );
 }
 
 function handleDownloadWord() {
-  window.open(`/api/v1/evaluation/tasks/${taskId.value}/report/download/word`, "_blank");
+  window.open(
+    `/api/v1/evaluation/tasks/${taskId.value}/report/download/word`,
+    "_blank"
+  );
 }
 
 // ---- 返回列表 ----
@@ -116,7 +154,18 @@ function goBack() {
 }
 
 /** 格式化指标键名：top1_acc → Top-1 准确率 */
-function formatMetricKey(key: string): string {
+function metricFact(key: string, result?: any): any {
+  if (!result) return undefined;
+  try {
+    return JSON.parse(report.value?.promptSummary || "{}").results
+      ?.find((r: any) => r.modelVersionId === result.modelVersionId)?.metricFacts
+      ?.find((m: any) => m.key === key);
+  } catch { return undefined; }
+}
+
+function formatMetricKey(key: string, result?: any): string {
+  const fact = metricFact(key, result);
+  if (fact?.label) return fact.label;
   const map: Record<string, string> = {
     top1_acc: "Top-1 准确率",
     top5_acc: "Top-5 准确率",
@@ -132,65 +181,147 @@ function formatMetricKey(key: string): string {
   return map[key] || key.replace(/_/g, " ");
 }
 
-/** 格式化指标值：百分比 / 毫秒等 */
-function formatMetricValue(key: string, val: number): string {
-  if (key.startsWith("speed")) {
-    return val >= 1 ? `${val.toFixed(2)} ms` : `${(val * 1000).toFixed(1)} µs`;
-  }
-  if (["top1_acc", "top5_acc", "accuracy", "precision", "recall", "f1_score", "mAP50"].includes(key)) {
+/** 已知比例显示百分比，其余保留数值，不推测单位。 */
+function formatMetricValue(key: string, val: unknown, result?: any): string {
+  const fact = metricFact(key, result);
+  if (fact?.displayValue) return fact.displayValue;
+  if (typeof val !== "number" || !Number.isFinite(val)) return String(val);
+  if (
+    [
+      "top1_acc",
+      "top5_acc",
+      "accuracy",
+      "precision",
+      "recall",
+      "f1_score",
+      "mAP50"
+    ].includes(key) &&
+    val >= 0 &&
+    val <= 1
+  ) {
     return `${(val * 100).toFixed(2)}%`;
   }
-  return typeof val === "number" ? val.toFixed(4) : String(val);
+  return Number(val.toPrecision(6)).toString();
 }
 
 /**
  * 转义 HTML 特殊字符（用于嵌入 HTML 的用户内容）。
  */
 function escapeHtml(s: string): string {
-  return s.replace(/&/g, "&amp;")
+  return s
+    .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 }
 
-/** 简单的 Markdown → HTML 渲染（无需额外依赖） */
+/** 渲染报告实际使用的 Markdown 元素；表格必须有完整容器，正文先转义。 */
 function renderMarkdown(md: string): string {
-  if (!md) return "";
-  let html = md
-    // 代码块（提前提取，避免后续正则干扰内部内容）
-    .replace(/```(\w*)\n([\s\S]*?)```/g, (_m, lang, code) => {
-      return `<pre><code class="${lang}">${escapeHtml(code.trim())}</code></pre>`;
-    })
-    // 行内代码
-    .replace(/`([^`]+)`/g, "<code>$1</code>")
-    // 标题
-    .replace(/^#### (.+)$/gm, "<h4>$1</h4>")
-    .replace(/^### (.+)$/gm, "<h3>$1</h3>")
-    .replace(/^## (.+)$/gm, "<h2>$1</h2>")
-    .replace(/^# (.+)$/gm, "<h1>$1</h1>")
-    // 粗体 + 斜体
-    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-    .replace(/\*(.+?)\*/g, "<em>$1</em>")
-    // 分隔线
-    .replace(/^---$/gm, "<hr/>")
-    // 表格（简单处理）
-    .replace(/^\|(.+)\|$/gm, (_match, content) => {
-      const cells = content.split("|").map(c => c.trim());
-      if (cells.every(c => /^[-:]+$/.test(c))) return ""; // 分隔行跳过
-      const tag = _match.startsWith("| ") ? "td" : "th";
-      return `<tr>${cells.map(c => `<${tag}>${c}</${tag}>`).join("")}</tr>`;
-    })
-    // 无序列表 / 有序列表
-    .replace(/^- (.+)$/gm, "<li>$1</li>")
-    .replace(/^\d+\. (.+)$/gm, "<li>$1</li>")
-    // 引用块
-    .replace(/^> (.+)$/gm, "<blockquote>$1</blockquote>")
-    // 段落换行（最后处理）
-    .replace(/\n\n+/g, "</p><p>")
-    .replace(/\n/g, "<br/>");
-
-  return `<p>${html}</p>`;
+  const html: string[] = [];
+  let table = false;
+  let list = false;
+  let code: string[] | null = null;
+  const inline = (text: string) =>
+    escapeHtml(
+      text
+        .replace(/\\([|\[\]*`])/g, "$1")
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/&amp;/g, "&")
+    )
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  const closeTable = () => {
+    if (table) {
+      html.push("</tbody></table>");
+      table = false;
+    }
+  };
+  const closeList = () => {
+    if (list) {
+      html.push("</ul>");
+      list = false;
+    }
+  };
+  for (const line of (md || "").split(/\r?\n/)) {
+    const text = line.trim();
+    if (text.startsWith("```")) {
+      if (code) {
+        html.push(`<pre><code>${escapeHtml(code.join("\n"))}</code></pre>`);
+        code = null;
+      } else {
+        closeTable();
+        closeList();
+        code = [];
+      }
+      continue;
+    }
+    if (code) {
+      code.push(line);
+      continue;
+    }
+    if (text.startsWith("|") && text.endsWith("|")) {
+      closeList();
+      const cells = text
+        .slice(1, -1)
+        .split(/(?<!\\)\|/)
+        .map(c => c.trim());
+      if (cells.every(c => /^:?-+:?$/.test(c))) continue;
+      const tag = table ? "td" : "th";
+      const row = `<tr>${cells.map(c => `<${tag}>${inline(c)}</${tag}>`).join("")}</tr>`;
+      if (!table) {
+        html.push(`<table><thead>${row}</thead><tbody>`);
+        table = true;
+      } else html.push(row);
+      continue;
+    }
+    closeTable();
+    if (/^- /.test(text)) {
+      if (!list) {
+        html.push("<ul>");
+        list = true;
+      }
+      html.push(`<li>${inline(text.slice(2))}</li>`);
+      continue;
+    }
+    closeList();
+    if (!text) continue;
+    const heading = /^(#{1,6}) (.+)$/.exec(text);
+    if (heading)
+      html.push(
+        `<h${heading[1].length}>${inline(heading[2])}</h${heading[1].length}>`
+      );
+    else html.push(`<p>${inline(text)}</p>`);
+  }
+  closeTable();
+  closeList();
+  if (code) html.push(`<pre><code>${escapeHtml(code.join("\n"))}</code></pre>`);
+  return html.join("\n");
 }
+
+function resultModelName(result: any): string {
+  if (result.modelName) return result.modelName;
+  try {
+    const metadata = JSON.parse(
+      report.value?.promptSummary || "{}"
+    ).models?.find((m: any) => m.versionId === result.modelVersionId)?.metadata;
+    if (metadata?.modelName)
+      return [metadata.modelName, metadata.version].filter(Boolean).join(" ");
+  } catch {
+    /* 旧报告可能没有结构化上下文。 */
+  }
+  return `模型版本 ${result.modelVersionId}`;
+}
+
+watch(taskId, () => {
+  ++loadVersion;
+  generationBaseline = undefined;
+  clearPollTimer();
+  report.value = null;
+  rawMd.value = "";
+  generating.value = false;
+  loadData();
+});
 
 onMounted(() => {
   loadData();
@@ -198,6 +329,8 @@ onMounted(() => {
 
 // 组件卸载时清除定时器，防止内存泄漏
 onUnmounted(() => {
+  disposed = true;
+  ++loadVersion;
   clearPollTimer();
 });
 </script>
@@ -207,7 +340,9 @@ onUnmounted(() => {
     <!-- 头部 -->
     <div class="header">
       <div class="header-left">
-        <el-button :icon="useRenderIcon(ArrowLeft)" text @click="goBack">返回任务列表</el-button>
+        <el-button :icon="useRenderIcon(ArrowLeft)" text @click="goBack"
+          >返回任务列表</el-button
+        >
         <h2 class="title">评测分析报告</h2>
         <ElTag v-if="report" :type="(statusInfo as any).type" effect="dark">
           {{ statusInfo.label }}
@@ -243,10 +378,26 @@ onUnmounted(() => {
     <!-- 骨架屏 -->
     <el-skeleton v-if="loading" :rows="12" animated />
 
+    <div
+      v-else-if="currentStatus === 'generating'"
+      class="empty-state"
+      role="status"
+      aria-live="polite"
+    >
+      <el-icon class="is-loading" :size="36"><Loading /></el-icon>
+      <h3>正在生成评测报告</h3>
+      <p class="empty-desc">正在整理评测数据并生成分析，完成后将自动显示。</p>
+    </div>
+
     <!-- 无报告提示 -->
-    <div v-else-if="!report || !rawMd" class="empty-state">
+    <div
+      v-else-if="currentStatus === 'failed' || !report || !rawMd"
+      class="empty-state"
+    >
       <div class="empty-icon">📋</div>
-      <h3>{{ currentStatus === "pending" ? "暂无评测报告" : "报告生成失败" }}</h3>
+      <h3>
+        {{ currentStatus === "pending" ? "暂无评测报告" : "报告生成失败" }}
+      </h3>
       <p v-if="currentStatus === 'pending'" class="empty-desc">
         评测完成后系统将自动生成分析报告。您也可以手动触发生成。
       </p>
@@ -264,24 +415,20 @@ onUnmounted(() => {
       <div v-if="results.length > 0" class="metrics-summary">
         <h4>📊 评测数据概览</h4>
         <div class="metric-cards">
-          <div
-            v-for="(result, idx) in results"
-            :key="idx"
-            class="metric-card"
-          >
+          <div v-for="(result, idx) in results" :key="idx" class="metric-card">
             <span class="model-name">
-              {{ result.modelName || `模型 #${result.modelVersionId}` }}
+              {{ resultModelName(result) }}
             </span>
             <div class="metrics-grid" v-if="result.overallScores">
               <div
                 v-for="[key, val] of Object.entries(result.overallScores)
-                  .filter(([,v]) => typeof v === 'number' && !Array.isArray(v))
+                  .filter(([, v]) => typeof v === 'number' && !Array.isArray(v))
                   .slice(0, 6)"
                 :key="key"
                 class="metric-item"
               >
-                <span class="key">{{ formatMetricKey(key) }}</span>
-                <span class="val">{{ formatMetricValue(key, val) }}</span>
+                <span class="key">{{ formatMetricKey(key, result) }}</span>
+                <span class="val">{{ formatMetricValue(key, val, result) }}</span>
               </div>
             </div>
           </div>
@@ -348,7 +495,7 @@ onUnmounted(() => {
   margin-right: auto;
 }
 .empty-desc.error {
-  color: #F56C6C;
+  color: #f56c6c;
 }
 
 /* 指标概览 */
@@ -372,7 +519,7 @@ onUnmounted(() => {
   background: white;
   border-radius: 8px;
   padding: 14px 18px;
-  box-shadow: 0 1px 4px rgba(0,0,0,.06);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
 }
 .model-name {
   font-weight: 600;
@@ -413,47 +560,90 @@ onUnmounted(() => {
   word-wrap: break-word;
 }
 .md-body :deep(h1) {
-  font-size: 26px; margin: 28px 0 16px; padding-bottom: 10px;
+  font-size: 26px;
+  margin: 28px 0 16px;
+  padding-bottom: 10px;
   border-bottom: 2px solid #e4e7ed;
 }
 .md-body :deep(h2) {
-  font-size: 21px; margin: 24px 0 12px; color: #1a1a1a;
-  border-left: 4px solid #409eff; padding-left: 12px;
+  font-size: 21px;
+  margin: 24px 0 12px;
+  color: #1a1a1a;
+  border-left: 4px solid #409eff;
+  padding-left: 12px;
 }
 .md-body :deep(h3) {
-  font-size: 17px; margin: 20px 0 10px; color: #333;
+  font-size: 17px;
+  margin: 20px 0 10px;
+  color: #333;
 }
-.md-body :deep(p) { margin: 8px 0; }
-.md-body :deep(strong) { color: #1a1a1a; }
+.md-body :deep(p) {
+  margin: 8px 0;
+}
+.md-body :deep(strong) {
+  color: #1a1a1a;
+}
 .md-body :deep(table) {
-  width: 100%; border-collapse: collapse; margin: 16px 0;
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
   font-size: 14px;
 }
-.md-body :deep(th), .md-body :deep(td) {
-  border: 1px solid #ebeef5; padding: 9px 12px; text-align: left;
+.md-body :deep(th),
+.md-body :deep(td) {
+  border: 1px solid #ebeef5;
+  padding: 9px 12px;
+  text-align: left;
 }
 .md-body :deep(th) {
-  background: #f5f7fa; font-weight: 600; color: #606266;
+  background: #f5f7fa;
+  font-weight: 600;
+  color: #606266;
 }
-.md-body :deep(tr:nth-child(even)) { background: #fafbfc; }
+.md-body :deep(tr:nth-child(even)) {
+  background: #fafbfc;
+}
 .md-body :deep(code) {
-  background: #f2f3f5; padding: 2px 6px; border-radius: 4px;
-  font-family: 'Fira Code', monospace; font-size: 13px; color: #e74c3c;
+  background: #f2f3f5;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: "Fira Code", monospace;
+  font-size: 13px;
+  color: #e74c3c;
 }
 .md-body :deep(pre) {
-  background: #1e1e1e; color: #d4d4d4; padding: 16px; border-radius: 8px;
-  overflow-x: auto; margin: 16px 0;
+  background: #1e1e1e;
+  color: #d4d4d4;
+  padding: 16px;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 16px 0;
 }
 .md-body :deep(pre code) {
-  background: none; color: inherit; padding: 0;
+  background: none;
+  color: inherit;
+  padding: 0;
 }
-.md-body :deep(hr) { border: none; border-top: 1px dashed #dcdfe6; margin: 24px 0; }
+.md-body :deep(hr) {
+  border: none;
+  border-top: 1px dashed #dcdfe6;
+  margin: 24px 0;
+}
 .md-body :deep(blockquote) {
-  border-left: 4px solid #409eff; margin: 12px 0; padding: 8px 16px;
-  background: #ecf5ff; color: #606266;
+  border-left: 4px solid #409eff;
+  margin: 12px 0;
+  padding: 8px 16px;
+  background: #ecf5ff;
+  color: #606266;
 }
-.md-body :deep(ul), .md-body :deep(ol) { padding-left: 24px; margin: 8px 0; }
-.md-body :deep(li) { margin: 4px 0; }
+.md-body :deep(ul),
+.md-body :deep(ol) {
+  padding-left: 24px;
+  margin: 8px 0;
+}
+.md-body :deep(li) {
+  margin: 4px 0;
+}
 
 /* 元信息 */
 .meta-info {
@@ -465,5 +655,25 @@ onUnmounted(() => {
   display: flex;
   gap: 24px;
   flex-wrap: wrap;
+}
+</style>
+
+<style scoped>
+.md-body :deep(table) {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0 24px;
+  font-size: 14px;
+}
+.md-body :deep(th),
+.md-body :deep(td) {
+  border: 1px solid var(--el-border-color-lighter);
+  padding: 10px 14px;
+  text-align: left;
+  vertical-align: top;
+}
+.md-body :deep(th) {
+  background: var(--el-fill-color-light);
+  font-weight: 600;
 }
 </style>

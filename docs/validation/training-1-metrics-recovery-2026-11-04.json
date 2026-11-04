@@ -1,0 +1,56 @@
+{
+  "taskId": 1,
+  "source": "training/1/output/best.pt",
+  "sha256": "de7dcf596bdbbf2f70a32592b9554f64aae207f09260a767f674c347da5711ec",
+  "checkpointData": {
+    "epoch": -1,
+    "train_metrics": {
+      "metrics/accuracy_top1": 0.88179,
+      "metrics/accuracy_top5": 0.99964,
+      "val/loss": 0.36958,
+      "fitness": 0.94071
+    },
+    "train_results": {
+      "epoch": [
+        1
+      ],
+      "time": [
+        97.2107
+      ],
+      "train/loss": [
+        0.999
+      ],
+      "metrics/accuracy_top1": [
+        0.88179
+      ],
+      "metrics/accuracy_top5": [
+        0.99964
+      ],
+      "val/loss": [
+        0.36958
+      ],
+      "lr/pg0": [
+        0.000833
+      ],
+      "lr/pg1": [
+        0.000833
+      ],
+      "lr/pg2": [
+        0.000833
+      ]
+    }
+  },
+  "restoredMetrics": {
+    "top1_acc": 0.88179,
+    "top5_acc": 0.99964,
+    "train_loss": 0.999,
+    "val_loss": 0.36958
+  },
+  "timestampMeaning": "Recovery uses task completed_at; epoch timestamp was not emitted by the original container.",
+  "validation": {
+    "testsPassed": 12,
+    "metricsApiTotal": 1
+  },
+  "deployment": "Existing v1-fix1 image includes epoch metric callback. Final training metric mapping fix is source-only; existing image tags and model artifacts were not overwritten.",
+  "caveat": "These are training validation metrics from checkpoint, not independent test-set evaluation metrics."
+}

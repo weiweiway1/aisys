@@ -1,0 +1,115 @@
+{
+  "checkedAt": "2026-11-04T05:56:43.037735+00:00",
+  "task": {
+    "id": 3,
+    "projectId": null,
+    "benchmarkId": 2,
+    "benchmarkName": "发动机声纹图像评测集",
+    "name": "yolo修复验证-v1-fix1",
+    "modelVersionIds": [
+      3
+    ],
+    "status": "completed",
+    "progress": 100,
+    "config": null,
+    "startedAt": "2026-11-04T05:54:40.245044Z",
+    "completedAt": "2026-11-04T05:55:21.052469Z",
+    "createdBy": 1,
+    "createdAt": "2026-11-04T05:53:35.087510Z",
+    "updatedAt": "2026-11-04T05:55:21.048285Z",
+    "subtasks": [
+      {
+        "id": 3,
+        "modelVersionId": 3,
+        "status": "completed",
+        "assignedNodeId": 1,
+        "errorMessage": null,
+        "startedAt": "2026-11-04T05:55:05.983430Z",
+        "completedAt": "2026-11-04T05:55:21.048773Z"
+      }
+    ]
+  },
+  "results": [
+    {
+      "id": 3,
+      "evaluationTaskId": 3,
+      "modelVersionId": 3,
+      "benchmarkId": 2,
+      "overallScores": {
+        "top1_acc": 0.800000011920929,
+        "top5_acc": 0.9993333220481873
+      },
+      "categoryScores": null,
+      "sampleCount": 3000,
+      "detailPath": null,
+      "completedAt": "2026-11-04T05:55:21.048773Z",
+      "createdAt": "2026-11-04T05:55:21.048285Z"
+    }
+  ],
+  "matchesOriginalContainerMetrics": true,
+  "uploadedModel": {
+    "modelId": 1,
+    "versionId": 3,
+    "version": "v1-fix1",
+    "status": "ready",
+    "storagePath": "models/1/v1-fix1/model.bin",
+    "sizeBytes": 2072029184,
+    "downloadedSha256": "8e9204fdd81191cb72cbf10a331b1f46365d85bc4fd44730d06c3e2a27751c3e",
+    "downloadVerified": true
+  },
+  "resourceHealth": {
+    "groups": [
+      "liveness",
+      "readiness"
+    ],
+    "status": "UP"
+  },
+  "finalCheckAt": "2026-11-04T05:57:04.321190604Z",
+  "node": {
+    "id": 1,
+    "agentId": "agent-sim-01",
+    "nodeName": "sim-node-01",
+    "ipAddress": "172.23.0.20",
+    "status": "online",
+    "agentVersion": "1.0.0",
+    "osInfo": "linux/amd64",
+    "totalMemory": 33420652544,
+    "totalDisk": 982240026624,
+    "cpuCores": 24,
+    "gpuCount": 0,
+    "runningTasks": 0,
+    "labels": {
+      "region": "sim",
+      "gpu_type": "none",
+      "simulated": "true"
+    },
+    "lastHeartbeatAt": "2026-11-04T05:56:58.094833Z"
+  },
+  "publishedVersionState": {
+    "id": 3,
+    "modelId": 1,
+    "version": "v1-fix1",
+    "storagePath": "models/1/v1-fix1/model.bin",
+    "fileSize": 2072029184,
+    "checksum": "8e9204fdd81191cb72cbf10a331b1f46365d85bc4fd44730d06c3e2a27751c3e",
+    "status": "ready",
+    "config": {
+      "evalSplit": "test",
+      "imageName": "yolo:v1-fix1",
+      "datasetMount": "root",
+      "zipFilenameEncoding": "gb18030"
+    },
+    "createdBy": 1,
+    "createdAt": "2026-11-04T05:50:26.075130Z",
+    "updatedAt": "2026-11-04T05:51:34.515838Z",
+    "modelName": null,
+    "modelDescription": null,
+    "taskType": null,
+    "framework": null
+  },
+  "gatewayRecovery": {
+    "resourceEndpointStatus": 200,
+    "userRestartedGateway": true,
+    "note": "Resource API recovered after gateway restart; direct resource health and actual evaluation had remained healthy. Specific cached-address cause not independently proven."
+  }
+}

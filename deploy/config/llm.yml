@@ -1,0 +1,36 @@
+# 评测报告模型列表：按顺序尝试；失败、超时、限流或空响应后切换下一项。
+# 此目录挂载到容器 /app/config，修改列表后重启 evaluation 即可，无需编译。
+# 顺序、地址、模型名、超时、启用状态和 token 上限统一在本文件修改。
+# Key 通过 deploy/.env -> Compose 环境变量注入；请勿把真实 Key 写入本文件。
+aisys:
+  llm:
+    providers:
+      # 本机 /data/wsy/llm 的 Qwen 服务（监听 0.0.0.0:1202，无需 Key）。
+      - name: local-qwen
+        enabled: true
+        url: http://host.docker.internal:1202/v1/chat/completions
+        api-key: ${LLM_API_KEY:}
+        model: Qwen/Qwen2.5-7B-Instruct
+        timeout-seconds: 600
+        max-tokens: 8192
+
+      # 用户指定的免费 Gemma 模型，作为本地模型不可用时的首个备选。
+      - name: openrouter-gemma
+        enabled: true
+        url: https://openrouter.ai/api/v1
+        api-key: ${OPENROUTER_API_KEY:}
+        require-api-key: true
+        model: google/gemma-4-26b-a4b-it:free
+        timeout-seconds: 300
+        max-tokens: 8192
+
+      # 硅基流动当前标价免费的通用文本模型；填入 Key 后自动成为备选。
+      # 价格与可用性以 https://www.siliconflow.cn/pricing 为准（核查于 2026-11-02）。
+      - name: siliconflow-free
+        enabled: true
+        url: https://api.siliconflow.cn/v1
+        api-key: ${SILICONFLOW_API_KEY:}
+        require-api-key: true
+        model: XingChenAGI/Xing4.0-29B
+        timeout-seconds: 120
+        max-tokens: 8192

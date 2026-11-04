@@ -93,25 +93,8 @@ public class ForwardServiceImpl implements ForwardService {
         } catch (Exception e) {
             log.debug("恢复任务上下文失败 taskType={} taskId={}: {}", msg.taskType(), msg.taskId(), e.getMessage());
         }
-        java.util.Map<String, Object> data = msg.data();
-        if (data != null) {
-            // 分数提取：Agent 把 run.py 的 result 帧包在 data.result 里，run.py 帧内才是 {metrics:{mAP50,...}}，
-            // 即真实分数在 data.result.result.metrics（双层嵌套）；部分容器可能直接 data.result.metrics。
-            // 排行榜按 overallScores.<metric> 扁平读取，故把 metrics 提到顶层。
-            java.util.Map<String, Object> result = asMap(data.get("result"));
-            java.util.Map<String, Object> scores = null;
-            if (result != null) {
-                scores = asMap(result.get("metrics"));
-                if (scores == null) {
-                    java.util.Map<String, Object> inner = asMap(result.get("result"));
-                    if (inner != null) scores = asMap(inner.get("metrics"));
-                }
-            }
-            m.setOverallScores(scores != null ? scores : result);
-            m.setCategoryScores(asMap(data.get("categoryScores")));
-            m.setSampleCount(asInt(data.get("sampleCount")));
-            Object dp = data.get("detailPath");
-            m.setDetailPath(dp == null ? null : String.valueOf(dp));
+        if ("EVALUATION".equalsIgnoreCase(msg.taskType())) {
+            EvaluationResultPayload.apply(m, msg.data());
         }
     }
 

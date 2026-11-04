@@ -1,0 +1,223 @@
+{
+  "task": {
+    "id": 5,
+    "tenantId": 1,
+    "projectId": null,
+    "name": "v1训练指标与进度验收",
+    "modelVersionId": 2,
+    "datasetVersionId": 2,
+    "image": "yolo:v1",
+    "command": null,
+    "resourceSpec": {
+      "gpuCount": 0,
+      "cpu": 8,
+      "memoryBytes": 4294967296,
+      "gpuType": null
+    },
+    "hyperparameters": {
+      "imgsz": 32,
+      "epochs": 2,
+      "batch_size": 64
+    },
+    "containerSpec": {
+      "taskMode": "train",
+      "imageName": "yolo:v1",
+      "datasetFormat": "imagenet",
+      "datasetRelPath": "datasets/1/v1.0.imagenet",
+      "imageTarRelPath": "models/1/v1/model.bin"
+    },
+    "status": "completed",
+    "priority": 0,
+    "assignedNodeId": 1,
+    "progress": 100,
+    "errorMessage": null,
+    "startedAt": "2026-11-04T12:00:49.022495Z",
+    "completedAt": "2026-11-04T12:04:03.436881Z",
+    "createdBy": 1,
+    "createdAt": "2026-11-04T11:59:34.458184Z",
+    "updatedAt": "2026-11-04T12:04:03.436674Z",
+    "checkpoints": [
+      {
+        "id": 3,
+        "taskId": 5,
+        "step": 0,
+        "storagePath": "training/5/output/best.pt",
+        "loss": null,
+        "metrics": "{\"result\": {\"type\": \"result\", \"result\": {\"log_dir\": \"/output/logs/train_run\", \"metrics\": {\"top1_acc\": 0.7628571391105652, \"top5_acc\": 1}, \"weights\": \"/output/best.pt\", \"last_weights\": \"/output/last.pt\"}, \"status\": \"completed\", \"progress\": 100}, \"outputPath\": \"training/5/output/best.pt\", \"storagePath\": \"training/5/output/best.pt\", \"artifactName\": \"best.pt\"}",
+        "isActive": true,
+        "createdAt": "2026-11-04T12:04:03.436674Z"
+      }
+    ]
+  },
+  "metrics": {
+    "items": [
+      {
+        "id": 11,
+        "taskId": 5,
+        "ts": "2026-11-04T12:03:42.150435Z",
+        "step": 2,
+        "metrics": {
+          "lr_pg0": 0.00042066499999999997,
+          "lr_pg1": 0.00042066499999999997,
+          "lr_pg2": 0.00042066499999999997,
+          "top1_acc": 0.76214,
+          "top5_acc": 1,
+          "val_loss": 0.60256,
+          "train_loss": 1.03233
+        }
+      },
+      {
+        "id": 10,
+        "taskId": 5,
+        "ts": "2026-11-04T12:02:38.843862Z",
+        "step": 1,
+        "metrics": {
+          "lr_pg0": 0.00082824,
+          "lr_pg1": 0.00082824,
+          "lr_pg2": 0.00082824,
+          "top1_acc": 0.58429,
+          "top5_acc": 0.99821,
+          "val_loss": 0.98912,
+          "train_loss": 1.55523
+        }
+      }
+    ],
+    "total": 2,
+    "page": 1,
+    "size": 500,
+    "totalPages": 1
+  },
+  "trace": [
+    {
+      "status": "queued",
+      "progress": 0,
+      "startedAt": null,
+      "steps": []
+    },
+    {
+      "status": "running",
+      "progress": 0,
+      "startedAt": "2026-11-04T12:00:49.022495Z",
+      "steps": []
+    },
+    {
+      "status": "running",
+      "progress": 1,
+      "startedAt": "2026-11-04T12:00:49.022495Z",
+      "steps": []
+    },
+    {
+      "status": "running",
+      "progress": 8,
+      "startedAt": "2026-11-04T12:00:49.022495Z",
+      "steps": []
+    },
+    {
+      "status": "running",
+      "progress": 19,
+      "startedAt": "2026-11-04T12:00:49.022495Z",
+      "steps": []
+    },
+    {
+      "status": "running",
+      "progress": 27,
+      "startedAt": "2026-11-04T12:00:49.022495Z",
+      "steps": []
+    },
+    {
+      "status": "running",
+      "progress": 35,
+      "startedAt": "2026-11-04T12:00:49.022495Z",
+      "steps": []
+    },
+    {
+      "status": "running",
+      "progress": 44,
+      "startedAt": "2026-11-04T12:00:49.022495Z",
+      "steps": []
+    },
+    {
+      "status": "running",
+      "progress": 47,
+      "startedAt": "2026-11-04T12:00:49.022495Z",
+      "steps": []
+    },
+    {
+      "status": "running",
+      "progress": 50,
+      "startedAt": "2026-11-04T12:00:49.022495Z",
+      "steps": [
+        1
+      ]
+    },
+    {
+      "status": "running",
+      "progress": 60,
+      "startedAt": "2026-11-04T12:00:49.022495Z",
+      "steps": [
+        1
+      ]
+    },
+    {
+      "status": "running",
+      "progress": 68,
+      "startedAt": "2026-11-04T12:00:49.022495Z",
+      "steps": [
+        1
+      ]
+    },
+    {
+      "status": "running",
+      "progress": 76,
+      "startedAt": "2026-11-04T12:00:49.022495Z",
+      "steps": [
+        1
+      ]
+    },
+    {
+      "status": "running",
+      "progress": 86,
+      "startedAt": "2026-11-04T12:00:49.022495Z",
+      "steps": [
+        1
+      ]
+    },
+    {
+      "status": "running",
+      "progress": 90,
+      "startedAt": "2026-11-04T12:00:49.022495Z",
+      "steps": [
+        1
+      ]
+    },
+    {
+      "status": "running",
+      "progress": 90,
+      "startedAt": "2026-11-04T12:00:49.022495Z",
+      "steps": [
+        2,
+        1
+      ]
+    },
+    {
+      "status": "completed",
+      "progress": 100,
+      "startedAt": "2026-11-04T12:00:49.022495Z",
+      "steps": [
+        3,
+        2,
+        1
+      ]
+    }
+  ],
+  "finalHookRegression": {
+    "fixed": true,
+    "runtimeSmokeMetricSteps": [
+      1,
+      2
+    ],
+    "runtimeSmokeTerminal": "completed",
+    "note": "Original live run exposed a spurious final-hook step 3. Adapter now clamps to actual epochs; the spurious validation-task row was removed. Historical trace remains unaltered."
+  },
+  "validated": true
+}

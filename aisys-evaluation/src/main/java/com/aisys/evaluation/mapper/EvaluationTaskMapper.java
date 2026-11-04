@@ -17,6 +17,9 @@ public interface EvaluationTaskMapper {
 
     EvaluationTask selectByIdAndTenant(@Param("id") Long id, @Param("tenantId") Long tenantId);
 
+    /** 仅用于短事务内认领报告，避免重复点击并发创建同一任务报告。 */
+    EvaluationTask selectByIdAndTenantForUpdate(@Param("id") Long id, @Param("tenantId") Long tenantId);
+
     List<EvaluationTask> selectPage(@Param("tenantId") Long tenantId,
                                     @Param("projectId") Long projectId,
                                     @Param("benchmarkId") Long benchmarkId,

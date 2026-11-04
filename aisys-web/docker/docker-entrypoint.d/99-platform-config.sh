@@ -23,7 +23,7 @@ json_num() {
 }
 
 : "${WEB_VERSION:=7.0.0}"
-: "${WEB_TITLE:=Pure}"
+: "${WEB_TITLE:=算法一体化评测平台}"
 : "${WEB_FIXED_HEADER:=true}"
 : "${WEB_HIDDEN_SIDE_BAR:=false}"
 : "${WEB_MULTI_TAGS_CACHE:=false}"
