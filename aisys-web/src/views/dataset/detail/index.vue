@@ -64,8 +64,9 @@ const isArchiveDataset = computed(() => statistics.value?.totalSize != null && s
 
 // 预览图片：后端 row.url 是占位路径，前端用鉴权 blob 取真实图片并转 objectURL；用完需 revoke 防泄漏。
 const previewImageUrls = ref<Record<number, string>>({});
-// 图片数据集标志：从预览响应原始行是否含 url 判定（独立于后续被清空/覆盖的 row.url）。
 const isImageDataset = ref(false);
+let previewRequest: AbortController | undefined;
+let versionSelection = 0;
 
 // 统计饼图（划分 / 图像尺寸 / 目标尺寸）
 const splitChartRef = ref<HTMLDivElement>();
@@ -145,8 +146,7 @@ const fetchVersions = async () => {
       versions.value = (Array.isArray(d) ? d : (d?.items ?? d?.list ?? [])) as DatasetVersion[];
       if (versions.value.length > 0 && !currentVersionId.value) {
         currentVersionId.value = versions.value[0].id;
-        fetchPreview();
-        fetchStatistics();
+        handleVersionChange();
       }
     } else {
       ElMessage.error(res?.message || "获取版本失败");
@@ -166,27 +166,30 @@ const revokePreviewImages = () => {
 };
 
 const fetchPreview = async () => {
-  if (isTimeSeries.value) {
+  previewRequest?.abort();
+  revokePreviewImages();
+  const selectedDataset = datasetId.value;
+  const selectedVersion = currentVersionId.value;
+  if (isTimeSeries.value || !selectedVersion || versions.value.find(v => v.id === selectedVersion)?.status !== "ready") {
     previewData.value = null;
     previewTotal.value = 0;
+    previewLoading.value = false;
     isImageDataset.value = false;
     return;
   }
-  if (!currentVersionId.value || versions.value.find(v => v.id === currentVersionId.value)?.status !== "ready") {
-    revokePreviewImages();
-    previewData.value = null;
-    isImageDataset.value = false;
-    return;
-  }
-  revokePreviewImages();
-  isImageDataset.value = false;
+
+  const request = new AbortController();
+  previewRequest = request;
+  const { signal } = request;
   previewLoading.value = true;
   try {
     const res: any = await getDatasetVersionPreview(
-      datasetId.value,
-      currentVersionId.value,
-      { page: previewQuery.page, size: previewQuery.size }
+      selectedDataset,
+      selectedVersion,
+      { page: previewQuery.page, size: previewQuery.size },
+      signal
     );
+    if (signal.aborted) return;
     if (res?.code === 0) {
       const d = res.data ?? {};
       const rawCols: any[] = d.columns ?? [];
@@ -196,10 +199,10 @@ const fetchPreview = async () => {
       const rows: any[] = d.rows ?? [];
       // 先据「原始行是否含 url」判定是否图片数据集
       isImageDataset.value = rows.some((r: any) => r && r.url != null);
-      // 清空占位 path（避免 <el-image> 用未鉴权 path 加载出 401 闪一下），稍后用 blob 覆盖
+      // 图片请求通过鉴权获取 blob。空字符串表示图片仍在加载。
       if (isImageDataset.value) {
         rows.forEach((r: any) => {
-          if (r) r.url = null;
+          if (r) r.url = "";
         });
       }
       previewData.value = {
@@ -210,25 +213,23 @@ const fetchPreview = async () => {
         total: d.total
       } as DatasetPreviewData;
       previewTotal.value = typeof d.total === "number" ? d.total : (d.rows?.length ?? 0);
-      // 逐行用鉴权 blob 取真实图片（row.id 为全局 1 基下标 → 端点 0 基 = id-1）
-      // 经 previewData.value.rows[pageIdx] 走响应式代理赋值，确保 <el-image> 重渲染
       if (isImageDataset.value) {
+        // 行信息加载完成后显示网格，图片随后逐张显示。
+        previewLoading.value = false;
         const displayedPreview = previewData.value;
-        const selectedVersion = currentVersionId.value;
         const indices = rows.keys();
         await Promise.all(Array.from({ length: Math.min(2, rows.length) }, async () => {
           for (const pageIdx of indices) {
-            if (previewData.value !== displayedPreview) return;
+            if (signal.aborted) return;
+            // row.id 从 1 开始，图片端点的 index 从 0 开始。
             const globalIdx = Number(rows[pageIdx].id) - 1;
-            const blobUrl = await getSampleImageBlob(datasetId.value, selectedVersion, globalIdx);
-            if (blobUrl) {
-              if (previewData.value !== displayedPreview) {
-                URL.revokeObjectURL(blobUrl);
-                return;
-              }
-              previewImageUrls.value[globalIdx] = blobUrl;
-              displayedPreview.rows[pageIdx].url = blobUrl;
+            const blobUrl = await getSampleImageBlob(selectedDataset, selectedVersion, globalIdx, signal);
+            if (signal.aborted) {
+              if (blobUrl) URL.revokeObjectURL(blobUrl);
+              return;
             }
+            if (blobUrl) previewImageUrls.value[globalIdx] = blobUrl;
+            displayedPreview.rows[pageIdx].url = blobUrl;
           }
         }));
       }
@@ -237,11 +238,12 @@ const fetchPreview = async () => {
       previewData.value = null;
       isImageDataset.value = false;
     }
-  } catch (e: any) {
+  } catch {
+    if (signal.aborted) return;
     previewData.value = null;
     isImageDataset.value = false;
   } finally {
-    previewLoading.value = false;
+    if (!signal.aborted) previewLoading.value = false;
   }
 };
 
@@ -289,29 +291,38 @@ const fetchStatistics = async () => {
     statistics.value = null;
     return;
   }
+  const selectedDataset = datasetId.value;
+  const selectedVersion = currentVersionId.value;
+  const selection = versionSelection;
+  const isCurrent = () =>
+    selection === versionSelection && selectedDataset === datasetId.value && selectedVersion === currentVersionId.value;
   try {
     const res: any = await getDatasetVersionStatistics(
-      datasetId.value,
-      currentVersionId.value
+      selectedDataset,
+      selectedVersion
     );
-    if (res?.code === 0) {
+    if (isCurrent() && res?.code === 0) {
       statistics.value = res.data;
       await nextTick();
-      renderStatsCharts();
+      if (isCurrent()) renderStatsCharts();
     }
-  } catch (e) {
-    statistics.value = null;
+  } catch {
+    if (isCurrent()) statistics.value = null;
   }
 };
 
 onBeforeUnmount(() => {
+  versionSelection++;
+  previewRequest?.abort();
   revokePreviewImages();
 });
 
-const handleVersionChange = () => {
+const handleVersionChange = async () => {
+  const selection = ++versionSelection;
   previewQuery.page = 1;
-  fetchPreview();
-  fetchStatistics();
+  statistics.value = null;
+  await fetchPreview();
+  if (selection === versionSelection) await fetchStatistics();
 };
 
 const handlePreviewPageChange = (page: number) => {
@@ -695,7 +706,7 @@ onMounted(() => {
             preview-teleported
             style="width: 100%; height: 150px"
           />
-          <div v-else class="image-placeholder">无图片</div>
+          <div v-else class="image-placeholder">{{ row.url === "" ? "加载中…" : "无图片" }}</div>
           <div class="image-meta">
             <div class="image-file" :title="row.file">{{ row.file }}</div>
             <div class="image-sub">

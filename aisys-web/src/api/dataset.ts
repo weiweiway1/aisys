@@ -134,12 +134,13 @@ export const getDatasetVersions = (id: string | number) => {
 export const getDatasetVersionPreview = (
   id: string | number,
   versionId: string | number,
-  params?: { page?: number; size?: number; split?: string; label?: string; keyword?: string }
+  params?: { page?: number; size?: number; split?: string; label?: string; keyword?: string },
+  signal?: AbortSignal
 ) => {
   return http.request<Result>(
     "get",
     `/api/v1/datasets/${id}/versions/${versionId}/preview`,
-    { params, timeout: 300000 }
+    { params, signal, timeout: 300000 }
   );
 };
 
@@ -182,8 +183,11 @@ export const getTimeSeriesSample = (id: string | number, versionId: string | num
 export const getSampleImageBlob = (
   id: string | number,
   versionId: string | number,
-  index: number
+  index: number,
+  signal: AbortSignal
 ): Promise<string | null> => {
+  if (signal.aborted) return Promise.resolve(null);
+
   return new Promise(resolve => {
     const xhr = new XMLHttpRequest();
     xhr.open(
@@ -200,6 +204,10 @@ export const getSampleImageBlob = (
       } else resolve(null);
     };
     xhr.onerror = () => resolve(null);
+    xhr.onabort = () => resolve(null);
+    const abort = () => xhr.abort();
+    xhr.onloadend = () => signal.removeEventListener("abort", abort);
+    signal.addEventListener("abort", abort, { once: true });
     xhr.send();
   });
 };

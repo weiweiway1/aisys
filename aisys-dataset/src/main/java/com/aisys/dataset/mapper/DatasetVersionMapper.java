@@ -17,6 +17,9 @@ public interface DatasetVersionMapper {
 
     List<DatasetVersion> listByDatasetId(@Param("datasetId") Long datasetId);
 
+    List<DatasetVersion> listImagePreviewCandidates(@Param("beforeId") Long beforeId,
+                                                     @Param("limit") int limit);
+
     int insert(DatasetVersion version);
 
     int updateStatus(@Param("id") Long id, @Param("status") String status,

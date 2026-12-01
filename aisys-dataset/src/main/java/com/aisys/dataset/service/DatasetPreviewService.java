@@ -5,6 +5,7 @@ import com.aisys.common.s3.service.S3StorageService;
 import com.aisys.dataset.constant.DatasetErrorCode;
 import com.aisys.dataset.dto.DatasetVersionDtos.Preview;
 import com.aisys.dataset.dto.DatasetVersionDtos.Statistics;
+import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -24,6 +25,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Enumeration;
@@ -34,6 +36,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -54,9 +57,18 @@ public class DatasetPreviewService {
 
     private static final Set<String> IMG_EXT =
             new LinkedHashSet<>(Arrays.asList("jpg", "jpeg", "png", "bmp", "webp"));
+    private static final List<String> IMAGE_COLUMNS =
+            List.of("id", "file", "width", "height", "annotations", "split");
+    private static final int CACHED_IMAGE_COUNT = 100;
+    static final int CACHED_VERSION_COUNT = 16;
+    private static final Set<String> IMAGE_ARCHIVE_FORMATS =
+            Set.of("zip", "imagenet", "yolo", "coco", "voc");
 
     private final S3StorageService s3;
     private final ObjectMapper objectMapper;
+    private final Map<PreviewSource, CompletableFuture<CachedPreview>> cachedPreviews =
+            new LinkedHashMap<>(16, 0.75f, true);
+    private boolean cacheClosed;
 
     public DatasetPreviewService(S3StorageService s3, ObjectMapper objectMapper) {
         this.s3 = s3;
@@ -66,20 +78,142 @@ public class DatasetPreviewService {
     /** 单图结果。 */
     public record ImageData(byte[] bytes, String contentType) {}
 
+    record PreviewSource(String fullKey, String format, Long datasetId, Long versionId, Instant updatedAt) {}
+
+    private record CachedPreview(Preview preview, DatasetImagePreviewCache files,
+                                 Map<Integer, DatasetImagePreviewCache.Image> images) {}
+
     /** 轻量样本（仅 zip 内图片的廉价元数据；尺寸/标注按需 enrich）。 */
     private record ImageSample(int index, String entry, String split, String label, long sizeBytes) {}
 
-    // ============================ 预览 ============================
+    private record ImageArchive(List<ImageSample> samples, boolean yolo) {}
 
-    public Preview preview(String fullKey, String datasetFormat, Long datasetId, Long versionId, int page, int size) {
-        int maxSize = Math.min(Math.max(size, 1), 200);
-        int safePage = Math.max(page, 1);
+    int warmImagePreview(PreviewSource source) {
+        CachedPreview cached = cachedPreview(source, () -> loadImagePreview(source), false);
+        return cached == null ? 0 : cached.images().size();
+    }
+
+    private CachedPreview loadImagePreview(PreviewSource source) throws IOException {
         Path tmp = null;
         try {
-            tmp = download(fullKey);
-            String fmt = detectFormat(headOf(tmp), fullKey, datasetFormat);
+            tmp = download(source.fullKey());
+            if (!isZip(headOf(tmp))) return null;
+            try (ZipFile zip = ZipArchives.open(tmp)) {
+                return cacheImagePage(zip, imageArchive(zip), source);
+            }
+        } finally {
+            cleanup(tmp);
+        }
+    }
+
+    private CachedPreview cacheImagePage(ZipFile zip, ImageArchive archive, PreviewSource source) {
+        int end = Math.min(CACHED_IMAGE_COUNT, archive.samples().size());
+        if (end == 0) return null;
+        Preview preview = imagePage(zip, archive, source, 0, end);
+        DatasetImagePreviewCache files = new DatasetImagePreviewCache();
+        Map<Integer, DatasetImagePreviewCache.Image> images = new LinkedHashMap<>();
+        for (ImageSample sample : archive.samples().subList(0, end)) {
+            if (Thread.currentThread().isInterrupted()) break;
+            ZipEntry entry = zip.getEntry(sample.entry());
+            if (entry == null || !files.canStore(entry.getSize())) continue;
+            try (InputStream in = zip.getInputStream(entry)) {
+                var image = files.store(in, (int) entry.getSize(), contentTypeOf(entry.getName()));
+                images.put(sample.index(), image);
+            } catch (IOException e) {
+                log.warn("预缓存图片失败 version={} index={}: {}", source.versionId(), sample.index(), e.getMessage());
+            }
+        }
+        return new CachedPreview(preview, files, Map.copyOf(images));
+    }
+
+    @FunctionalInterface
+    private interface PreviewLoader {
+        CachedPreview load() throws IOException;
+    }
+
+    private CachedPreview cachedPreview(PreviewSource source, PreviewLoader loader, boolean allowEviction) {
+        CompletableFuture<CachedPreview> future;
+        boolean load = false;
+        synchronized (cachedPreviews) {
+            if (cacheClosed) return null;
+            future = cachedPreviews.get(source);
+            if (future == null) {
+                if (loader == null) return null;
+                if (cachedPreviews.size() >= CACHED_VERSION_COUNT && (!allowEviction || !evictCachedPreview())) {
+                    return null;
+                }
+                future = new CompletableFuture<>();
+                cachedPreviews.put(source, future);
+                load = true;
+            }
+        }
+        if (!load) return future.join();
+
+        CachedPreview cached = null;
+        try {
+            cached = loader.load();
+        } catch (Exception e) {
+            log.warn("缓存数据集预览失败 version={}: {}", source.versionId(), e.getMessage());
+        } finally {
+            synchronized (cachedPreviews) {
+                if (cacheClosed) {
+                    closeCachedPreview(cached);
+                    cached = null;
+                }
+                future.complete(cached);
+                if (cached == null) cachedPreviews.remove(source);
+            }
+        }
+        return cached;
+    }
+
+    private boolean evictCachedPreview() {
+        var entries = cachedPreviews.values().iterator();
+        while (entries.hasNext()) {
+            var future = entries.next();
+            if (!future.isDone()) continue;
+            entries.remove();
+            closeCachedPreview(future.getNow(null));
+            return true;
+        }
+        return false;
+    }
+
+    private void closeCachedPreview(CachedPreview cached) {
+        if (cached == null) return;
+        try {
+            cached.files().close();
+        } catch (IOException e) {
+            log.warn("关闭数据集图片缓存失败: {}", e.getMessage());
+        }
+    }
+
+    @PreDestroy
+    void closeImageCache() {
+        synchronized (cachedPreviews) {
+            cacheClosed = true;
+            cachedPreviews.values().forEach(future -> closeCachedPreview(future.getNow(null)));
+            cachedPreviews.clear();
+        }
+    }
+
+    // ============================ 预览 ============================
+
+    Preview preview(PreviewSource source, int page, int size) {
+        int maxSize = Math.min(Math.max(size, 1), 200);
+        int safePage = Math.max(page, 1);
+        long from = (long) (safePage - 1) * maxSize;
+        boolean firstPageRange = from + maxSize <= CACHED_IMAGE_COUNT;
+        CachedPreview cached = cachedPreview(source,
+                firstPageRange && isImageArchiveSource(source) ? () -> loadImagePreview(source) : null, true);
+        Preview cachedPage = cachedImagePage(cached, from, maxSize);
+        if (cachedPage != null) return cachedPage;
+        Path tmp = null;
+        try {
+            tmp = download(source.fullKey());
+            String fmt = detectFormat(headOf(tmp), source.fullKey(), source.format());
             return switch (fmt) {
-                case "zip"   -> previewZip(tmp, datasetId, versionId, safePage, maxSize);
+                case "zip"   -> previewZip(tmp, source, from, maxSize);
                 case "csv"   -> previewCsv(tmp, safePage, maxSize);
                 case "jsonl" -> previewJsonl(tmp, safePage, maxSize);
                 case "json"  -> previewJsonArray(tmp, safePage, maxSize);
@@ -88,45 +222,66 @@ public class DatasetPreviewService {
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {
-            log.error("预览数据集失败 key={} fmt={}", fullKey, datasetFormat, e);
+            log.error("预览数据集失败 key={} fmt={}", source.fullKey(), source.format(), e);
             throw new BusinessException(DatasetErrorCode.PREVIEW_FAILED);
         } finally {
             cleanup(tmp);
         }
     }
 
-    private Preview previewZip(Path tmp, Long datasetId, Long versionId, int page, int size) throws IOException {
-        try (ZipFile zf = ZipArchives.open(tmp)) {
-            ZipEntry dataYaml = findEntry(zf, "data.yaml");
-            YoloMeta meta = dataYaml != null ? parseYoloMeta(readEntry(zf, dataYaml)) : new YoloMeta();
-            List<ImageSample> samples = enumerateImageSamples(zf, meta);
-            long total = samples.size();
-            List<String> columns = Arrays.asList("id", "file", "width", "height", "annotations", "split");
-            List<Map<String, Object>> rows = new ArrayList<>();
-            long from = (long) (page - 1) * size;
-            for (int i = (int) Math.min(from, samples.size()); i < Math.min(from + size, samples.size()); i++) {
-                ImageSample s = samples.get(i);
-                Dimension dim = readDim(zf, s.entry());
-                int ann = dataYaml != null ? countYoloAnnotations(zf, s.entry()) : cocoOrZeroAnn(zf, s, dataYaml);
-                Map<String, Object> row = new LinkedHashMap<>();
-                row.put("id", s.index() + 1);
-                row.put("file", simpleName(s.entry()));
-                row.put("width", dim.width);
-                row.put("height", dim.height);
-                row.put("annotations", ann);
-                row.put("split", s.split());
-                if (datasetId != null && versionId != null) {
-                    row.put("url", sampleImageUrl(datasetId, versionId, s.index()));
-                }
-                rows.add(row);
+    private Preview cachedImagePage(CachedPreview cached, long from, int size) {
+        if (cached != null) {
+            Preview preview = cached.preview();
+            long end = Math.min(from + size, preview.total());
+            if (from >= preview.total()) return new Preview(preview.columns(), List.of(), preview.total());
+            if (end <= preview.rows().size()) {
+                return new Preview(preview.columns(), preview.rows().subList((int) from, (int) end), preview.total());
             }
-            return new Preview(columns, rows, total);
+        }
+        return null;
+    }
+
+    private boolean isImageArchiveSource(PreviewSource source) {
+        return "zip".equals(extOf(source.fullKey())) || (source.format() != null
+                && IMAGE_ARCHIVE_FORMATS.contains(source.format().toLowerCase(Locale.ROOT)));
+    }
+
+    private Preview previewZip(Path tmp, PreviewSource source, long from, int size) throws IOException {
+        try (ZipFile zf = ZipArchives.open(tmp)) {
+            ImageArchive archive = imageArchive(zf);
+            if (from < CACHED_IMAGE_COUNT) {
+                Preview cached = cachedImagePage(cachedPreview(source, () -> cacheImagePage(zf, archive, source), true),
+                        from, size);
+                if (cached != null) return cached;
+            }
+            int total = archive.samples().size();
+            return imagePage(zf, archive, source, (int) Math.min(from, total), (int) Math.min(from + size, total));
         }
     }
 
-    private int cocoOrZeroAnn(ZipFile zf, ImageSample s, ZipEntry dataYaml) {
-        // 非 YOLO（如纯图片目录）无标注
-        return 0;
+    private ImageArchive imageArchive(ZipFile zip) throws IOException {
+        ZipEntry dataYaml = findEntry(zip, "data.yaml");
+        YoloMeta meta = dataYaml != null ? parseYoloMeta(readEntry(zip, dataYaml)) : new YoloMeta();
+        return new ImageArchive(enumerateImageSamples(zip, meta), dataYaml != null);
+    }
+
+    private Preview imagePage(ZipFile zip, ImageArchive archive, PreviewSource source, int from, int end) {
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (ImageSample s : archive.samples().subList(from, end)) {
+            Dimension dim = readDim(zip, s.entry());
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("id", s.index() + 1);
+            row.put("file", simpleName(s.entry()));
+            row.put("width", dim.width);
+            row.put("height", dim.height);
+            row.put("annotations", archive.yolo() ? countYoloAnnotations(zip, s.entry()) : 0);
+            row.put("split", s.split());
+            if (source.datasetId() != null && source.versionId() != null) {
+                row.put("url", sampleImageUrl(source.datasetId(), source.versionId(), s.index()));
+            }
+            rows.add(row);
+        }
+        return new Preview(IMAGE_COLUMNS, rows, archive.samples().size());
     }
 
     private String sampleImageUrl(Long datasetId, Long versionId, int index) {
@@ -135,23 +290,35 @@ public class DatasetPreviewService {
 
     // ============================ 单图 ============================
 
-    public ImageData sampleImage(String fullKey, String datasetFormat, int index) {
+    ImageData sampleImage(PreviewSource source, int index) {
+        if (index < 0) return null;
+        CachedPreview cached = cachedPreview(source, index < CACHED_IMAGE_COUNT && isImageArchiveSource(source)
+                ? () -> loadImagePreview(source) : null, true);
+        if (cached != null) {
+            if (index >= cached.preview().total()) return null;
+            var image = cached.images().get(index);
+            if (image != null) {
+                try {
+                    return new ImageData(cached.files().read(image), image.contentType());
+                } catch (IOException e) {
+                    log.warn("读取预缓存图片失败 version={} index={}: {}", source.versionId(), index, e.getMessage());
+                }
+            }
+        }
         Path tmp = null;
         try {
-            tmp = download(fullKey);
-            String fmt = detectFormat(headOf(tmp), fullKey, datasetFormat);
+            tmp = download(source.fullKey());
+            String fmt = detectFormat(headOf(tmp), source.fullKey(), source.format());
             if (!"zip".equals(fmt)) return null;
             try (ZipFile zf = ZipArchives.open(tmp)) {
-                ZipEntry dataYaml = findEntry(zf, "data.yaml");
-                YoloMeta meta = dataYaml != null ? parseYoloMeta(readEntry(zf, dataYaml)) : new YoloMeta();
-                List<ImageSample> samples = enumerateImageSamples(zf, meta);
-                if (index < 0 || index >= samples.size()) return null;
+                List<ImageSample> samples = imageArchive(zf).samples();
+                if (index >= samples.size()) return null;
                 ZipEntry img = zf.getEntry(samples.get(index).entry());
                 if (img == null) return null;
                 return new ImageData(readEntry(zf, img), contentTypeOf(img.getName()));
             }
         } catch (Exception e) {
-            log.warn("抽取单图失败 key={} index={}: {}", fullKey, index, e.getMessage());
+            log.warn("抽取单图失败 key={} index={}: {}", source.fullKey(), index, e.getMessage());
             return null;
         } finally {
             cleanup(tmp);

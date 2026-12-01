@@ -130,7 +130,7 @@ public class DatasetVersionService {
         Dataset ds = context.dataset();
         String key = fullKey(v.getTenantId(), v.getStoragePath());
         if ("time_series".equals(ds.getTaskType())) return timeSeriesService.preview(key, page, size, split, label, keyword);
-        return previewService.preview(key, ds.getFormat(), datasetId, versionId, page, size);
+        return previewService.preview(previewSource(v, ds.getFormat()), page, size);
     }
 
     public DatasetVersionDtos.TimeSeriesSample timeSeriesSample(Long datasetId, Long versionId, int index) {
@@ -145,10 +145,12 @@ public class DatasetVersionService {
     /** 单样本图片字节（预览的 row.url 指向；前端鉴权 blob 加载）。 */
     public DatasetPreviewService.ImageData sampleImage(Long datasetId, Long versionId, int index) {
         PreviewContext context = previewContext(datasetId, versionId);
-        DatasetVersion v = context.version();
-        Dataset ds = context.dataset();
-        String key = fullKey(v.getTenantId(), v.getStoragePath());
-        return previewService.sampleImage(key, ds.getFormat(), index);
+        return previewService.sampleImage(previewSource(context.version(), context.dataset().getFormat()), index);
+    }
+
+    static DatasetPreviewService.PreviewSource previewSource(DatasetVersion version, String format) {
+        return new DatasetPreviewService.PreviewSource(fullKey(version.getTenantId(), version.getStoragePath()),
+                format, version.getDatasetId(), version.getId(), version.getUpdatedAt());
     }
 
     /**
@@ -450,7 +452,7 @@ public class DatasetVersionService {
     }
 
     /** 拼接实际 S3 key：{tenantId}/{relPath}。tenantId 优先取版本自身（跨租户超管也能正确定位）。 */
-    private String fullKey(Long tenantId, String relPath) {
+    private static String fullKey(Long tenantId, String relPath) {
         if (relPath == null) return null;
         if (tenantId == null) return relPath;
         return tenantId + "/" + relPath;

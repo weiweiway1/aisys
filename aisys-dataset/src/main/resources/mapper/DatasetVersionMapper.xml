@@ -48,6 +48,24 @@
         ORDER BY created_at DESC
     </select>
 
+    <select id="listImagePreviewCandidates" resultMap="versionMap">
+        SELECT v.id, v.dataset_id, v.tenant_id, v.storage_path, v.updated_at, d.format AS dataset_format
+        FROM dataset_version v
+        JOIN dataset d ON d.id = v.dataset_id AND d.tenant_id = v.tenant_id
+        WHERE v.status = 'ready' AND d.status &lt;&gt; 'deleted'
+          AND d.task_type IS DISTINCT FROM 'time_series'
+          AND (d.type = 'image'
+               OR d.task_type IN ('image_classification', 'object_detection')
+               OR lower(d.format) IN ('zip', 'imagenet', 'coco', 'yolo', 'voc')
+               OR lower(v.storage_path) LIKE '%.zip'
+               OR v.column_info @&gt; '[{"name":"width"},{"name":"height"},{"name":"split"}]'::jsonb)
+        <if test="beforeId != null">
+          AND v.id &lt; #{beforeId}
+        </if>
+        ORDER BY v.id DESC
+        LIMIT #{limit}
+    </select>
+
     <insert id="insert" parameterType="com.aisys.dataset.entity.DatasetVersion" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO dataset_version (tenant_id, dataset_id, version, storage_path, file_size, checksum,
                                      row_count, column_info, status, created_by)
