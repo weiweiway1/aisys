@@ -55,15 +55,12 @@ const { title, getLogo } = useNav();
 
     .sidebar-title {
       display: inline-block;
-      height: 32px;
       margin: 2px 8px 0 2px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      font-size: 16px;
+      font-size: 14px;
       font-weight: 600;
-      line-height: 32px;
+      line-height: 18px;
       color: var(--pure-theme-sub-menu-active-text);
-      white-space: nowrap;
+      text-wrap: balance;
     }
   }
 }

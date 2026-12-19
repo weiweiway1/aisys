@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { reactive } from "vue";
+import { computed, reactive } from "vue";
 import {
   getModelsTotal,
   getDatasetsTotal,
   getTrainingTasksTotal,
   getEvaluationTasksTotal
 } from "@/api/dashboard";
+import { findRouteByPath } from "@/router/utils";
+import { usePermissionStoreHook } from "@/store/modules/permission";
 
 defineOptions({
   name: "Home"
@@ -47,13 +49,21 @@ const stats = reactive<StatCard[]>([
   },
   {
     key: "evaluation",
-    title: "评测数",
+    title: "测试任务数",
     value: 0,
     icon: "ri:bar-chart-grouped-line",
     color: "#f56c6c",
     loading: true
   }
 ]);
+
+const permissionStore = usePermissionStoreHook();
+const resourceLinks = computed(() =>
+  [
+    { path: "/model/list", title: "模型资源管理" },
+    { path: "/dataset/list", title: "数据集资源管理" }
+  ].filter(link => findRouteByPath(link.path, permissionStore.wholeMenus))
+);
 
 const readTotal = async (fn: () => Promise<any>): Promise<number> => {
   try {
@@ -114,6 +124,19 @@ loadStats();
         </el-card>
       </el-col>
     </el-row>
+
+    <el-card v-if="resourceLinks.length" shadow="never" header="工作台资源管理">
+      <div class="flex flex-wrap gap-x-6 gap-y-2">
+        <router-link
+          v-for="link in resourceLinks"
+          :key="link.path"
+          :to="link.path"
+          class="text-primary hover:underline"
+        >
+          {{ link.title }}
+        </router-link>
+      </div>
+    </el-card>
   </div>
 </template>
 

@@ -343,7 +343,7 @@ onUnmounted(() => {
         <el-button :icon="useRenderIcon(ArrowLeft)" text @click="goBack"
           >返回任务列表</el-button
         >
-        <h2 class="title">评测分析报告</h2>
+        <h2 class="title">测试结果报告</h2>
         <ElTag v-if="report" :type="(statusInfo as any).type" effect="dark">
           {{ statusInfo.label }}
         </ElTag>

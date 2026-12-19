@@ -19,6 +19,7 @@ import Refresh from "~icons/ep/refresh";
 import VideoPlay from "~icons/ep/video-play";
 import Document from "~icons/ri/file-text-line";
 import { useRouter } from "vue-router";
+import { canViewReport, statusOf } from "../taskStatus";
 
 defineOptions({
   name: "EvaluationTasks" });
@@ -41,34 +42,11 @@ const pagination = reactive<PaginationProps>({
   layout: "total, sizes, prev, pager, next, jumper"
 });
 
-/** 状态映射：与后端 EvaluationConstants 对齐（PENDING/RUNNING/COMPLETED/COMPLETED_WITH_ERRORS/FAILED/CANCELED/STOPPED） */
-const statusMap: Record<string, { type: string; label: string }> = {
-  PENDING: { type: "info", label: "待运行" },
-  RUNNING: { type: "warning", label: "运行中" },
-  COMPLETED: { type: "success", label: "已完成" },
-  COMPLETED_WITH_ERRORS: { type: "warning", label: "部分完成" },
-  FAILED: { type: "danger", label: "失败" },
-  CANCELED: { type: "info", label: "已取消" },
-  CANCELLED: { type: "info", label: "已取消" },
-  STOPPED: { type: "info", label: "已停止" },
-  QUEUED: { type: "info", label: "排队中" },
-  SUCCESS: { type: "success", label: "已完成" }
-};
-const statusOf = (s?: string) =>
-  (s && statusMap[s.toUpperCase()]) || { type: "info", label: s || "-" };
-
 /** 判断任务是否处于终态（可查看报告 / 可重新测试） */
 const isTerminalStatus = (s?: string): boolean => {
   if (!s) return false;
   const upper = s.toUpperCase();
   return ["COMPLETED", "COMPLETED_WITH_ERRORS", "FAILED", "CANCELED", "CANCELLED", "STOPPED"].includes(upper);
-};
-
-/** 判断任务是否可以查看报告（已完成类状态） */
-const canViewReport = (s?: string): boolean => {
-  if (!s) return false;
-  const upper = s.toUpperCase();
-  return ["COMPLETED", "COMPLETED_WITH_ERRORS"].includes(upper);
 };
 
 const startLoading = ref<number | null>(null);
@@ -151,7 +129,7 @@ const columns: TableColumnList = [
               size: "small",
               icon: useRenderIcon(Document),
               onClick: () => router.push(`/evaluation/report/${row.id}`)
-            }, () => "报告")
+            }, () => "查看测试结果")
           : null,
         // 启动 / 重新测试 按钮
         h(
@@ -362,7 +340,7 @@ onMounted(() => {
           :icon="useRenderIcon(AddFill)"
           @click="openDialog"
         >
-          新建评测任务
+          新建测试任务
         </el-button>
         <el-button :icon="useRenderIcon(Refresh)" @click="getList">
           刷新
@@ -370,6 +348,7 @@ onMounted(() => {
       </div>
     </div>
 
+    <h2 class="mb-3 text-base font-semibold">测试记录管理</h2>
     <pure-table
       row-key="id"
       :loading="loading"
@@ -380,14 +359,14 @@ onMounted(() => {
       @page-current-change="onCurrentChange"
     >
       <template #empty>
-        <el-empty description="暂无评测任务数据" />
+        <el-empty description="暂无测试记录" />
       </template>
     </pure-table>
 
     <!-- 新建评测任务弹窗 -->
     <el-dialog
       v-model="dialogVisible"
-      title="新建评测任务"
+      title="新建测试任务"
       :width="600"
       draggable
       destroy-on-close

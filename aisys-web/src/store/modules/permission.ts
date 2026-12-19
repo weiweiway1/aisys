@@ -1,4 +1,6 @@
 import { defineStore } from "pinia";
+import type { RouteRecordRaw } from "vue-router";
+import { layoutMenus } from "@/router/menuLayout";
 import {
   type cacheType,
   store,
@@ -25,9 +27,10 @@ export const usePermissionStore = defineStore("pure-permission", {
   actions: {
     /** 组装整体路由生成的菜单 */
     handleWholeMenus(routes: any[]) {
-      this.wholeMenus = filterNoPermissionTree(
+      const visibleMenus = filterNoPermissionTree(
         filterTree(ascending(this.constantMenus.concat(routes)))
       );
+      this.wholeMenus = layoutMenus(visibleMenus as RouteRecordRaw[]);
       this.flatteningRoutes = formatFlatteningRoutes(
         this.constantMenus.concat(routes) as any
       );

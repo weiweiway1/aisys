@@ -69,6 +69,8 @@ panel:
   pureMultiTagsCache: 页签持久化
 menus:
   pureHome: 首页
+  workbench: 工作台
+  workbenchOverview: 工作台概览
   pureLogin: 登录
   pureEmpty: 无Layout页
   pureTable: 表格

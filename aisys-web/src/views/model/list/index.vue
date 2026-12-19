@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { h, onMounted, reactive, ref } from "vue";
+import { computed, h, onMounted, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage, ElMessageBox, ElTag, ElButton } from "element-plus";
 import dayjs from "dayjs";
@@ -17,6 +17,8 @@ import {
   type ModelPayload,
   type ModelStatus
 } from "@/api/model";
+import { findRouteByPath } from "@/router/utils";
+import { usePermissionStoreHook } from "@/store/modules/permission";
 
 /** 模型文件默认分片大小（16MB，与后端 aisys.model.default-chunk-size 一致） */
 const MODEL_CHUNK_SIZE = 16 * 1024 * 1024;
@@ -27,6 +29,10 @@ defineOptions({ name: "ModelList" });
 console.log("[ModelList-V2] 组件脚本开始执行", { timestamp: Date.now() });
 
 const router = useRouter();
+const permissionStore = usePermissionStoreHook();
+const canViewTestRecords = computed(() =>
+  Boolean(findRouteByPath("/evaluation/tasks", permissionStore.wholeMenus))
+);
 
 const loading = ref(false);
 const dataList = ref<ModelItem[]>([]);
@@ -642,6 +648,13 @@ onMounted(() => {
         <el-button v-perms="['model:create']" type="success" @click="openCreate">
           新建模型
         </el-button>
+        <router-link
+          v-if="canViewTestRecords"
+          to="/evaluation/tasks"
+          class="ml-3 text-primary hover:underline"
+        >
+          测评记录管理
+        </router-link>
       </el-form-item>
     </el-form>
 

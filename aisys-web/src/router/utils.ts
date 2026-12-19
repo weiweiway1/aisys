@@ -22,6 +22,7 @@ import { userKey, type DataInfo } from "@/utils/auth";
 import { type menuType, routerArrays } from "@/layout/types";
 import { useMultiTagsStoreHook } from "@/store/modules/multiTags";
 import { usePermissionStoreHook } from "@/store/modules/permission";
+import { menuTitleOverrides } from "./menuTitles";
 const IFrame = () => import("@/layout/frame.vue");
 // https://cn.vitejs.dev/guide/features.html#glob-import
 const modulesRoutes = import.meta.glob("/src/views/**/*.{vue,tsx}");
@@ -157,6 +158,34 @@ function addPathMatch() {
 
 /** 处理动态路由（后端返回的路由） */
 function handleAsyncRoutes(routeList) {
+  const visibleRoutes = filterNoPermissionTree(
+    filterTree(routeList)
+  ) as RouteRecordRaw[];
+  if (findRouteByPath("/dataset/list", visibleRoutes)) {
+    const dataset = findRouteByPath("/dataset", routeList);
+    dataset?.children?.push({
+      path: "/dataset/annotation",
+      name: "DatasetAnnotation",
+      meta: { title: "数据集标注" }
+    });
+  }
+
+  if (findRouteByPath("/evaluation/tasks", visibleRoutes)) {
+    const title = "智能系统测评";
+    routeList.push({
+      path: "/system-evaluation",
+      name: "SystemEvaluationParent",
+      meta: { title, icon: "ri/bar-chart-horizontal-line", rank: 45 },
+      children: [
+        {
+          path: "/system-evaluation/scenario",
+          name: "SystemEvaluationScenario",
+          meta: { title }
+        }
+      ]
+    });
+  }
+
   if (routeList.length === 0) {
     usePermissionStoreHook().handleWholeMenus(routeList);
   } else {
@@ -326,6 +355,8 @@ function addAsyncRoutes(arrRoutes: Array<RouteRecordRaw>) {
   if (!arrRoutes || !arrRoutes.length) return;
   const modulesRoutesKeys = Object.keys(modulesRoutes);
   arrRoutes.forEach((v: RouteRecordRaw) => {
+    const title = menuTitleOverrides.get(v.path);
+    if (title) v.meta = { ...v.meta, title };
     // 将backstage属性加入meta，标识此路由为后端返回路由
     v.meta.backstage = true;
     // 父级的redirect属性取值：如果子级存在且父级的redirect属性不存在，默认取第一个子级的path；如果子级存在且父级的redirect属性存在，取存在的redirect属性，会覆盖默认值

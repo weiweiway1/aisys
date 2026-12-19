@@ -1,6 +1,7 @@
+import { workbenchTitle } from "../menuTitles";
+
 const Layout = () => import("@/layout/index.vue");
 
-// 仪表盘（对齐原项目菜单首项 /dashboard）
 export default {
   path: "/",
   name: "Home",
@@ -8,7 +9,7 @@ export default {
   redirect: "/dashboard",
   meta: {
     icon: "ri/dashboard-2-line",
-    title: "仪表盘",
+    title: workbenchTitle,
     rank: 0
   },
   children: [
@@ -17,7 +18,7 @@ export default {
       name: "Dashboard",
       component: () => import("@/views/home/index.vue"),
       meta: {
-        title: "仪表盘",
+        title: workbenchTitle,
         keepAlive: true
       }
     }

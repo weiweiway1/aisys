@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { optionsItem } from "../types";
-import { transformI18n } from "@/plugins/i18n";
+import { getMenuTitle } from "@/router/menuTitles";
 import { useRenderIcon } from "@/components/ReIcon/src/hooks";
 import StarIcon from "~icons/ep/star";
 import CloseIcon from "~icons/ep/close";
@@ -29,7 +29,7 @@ function handleDelete(item) {
 <template>
   <component :is="useRenderIcon(item.meta?.icon)" />
   <span class="history-item-title">
-    {{ transformI18n(item.meta?.title) }}
+    {{ getMenuTitle(item) }}
   </span>
   <IconifyIconOffline
     v-show="item.type === 'history'"

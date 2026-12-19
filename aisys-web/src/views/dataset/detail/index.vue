@@ -631,10 +631,12 @@ onMounted(() => {
       <el-descriptions-item label="描述" :span="3">{{ detail?.description ?? "-" }}</el-descriptions-item>
     </el-descriptions>
 
+    <h2 class="mb-3 text-base font-semibold">数据集文件和条目管理</h2>
+
     <!-- 版本列表 -->
     <div class="section">
       <div class="section-title" style="justify-content: space-between">
-        <span>版本列表</span>
+        <span>数据集文件版本</span>
         <div class="flex items-center gap-2">
           <span class="text-xs text-gray-500">下载格式</span>
           <el-select v-model="downloadFormat" size="small" style="width: 140px">
@@ -688,7 +690,7 @@ onMounted(() => {
     <!-- 预览（图片网格 / 表格） -->
     <div class="section">
       <div class="section-title">
-        数据预览
+        数据集条目预览
         <span v-if="currentVersionId" class="version-tag">版本：{{ versions.find(v => v.id === currentVersionId)?.version }}</span>
       </div>
 
@@ -714,6 +716,21 @@ onMounted(() => {
               <span v-if="detail?.taskType === 'object_detection' && row.annotations !== undefined">· {{ row.annotations }} 标注</span>
               <span v-if="row.split">· {{ row.split }}</span>
             </div>
+            <router-link
+              v-if="row.url && currentVersionId && router.hasRoute('DatasetAnnotation')"
+              :to="{
+                name: 'DatasetAnnotation',
+                query: {
+                  datasetId,
+                  versionId: currentVersionId,
+                  sampleIndex: Number(row.id) - 1,
+                  fileName: row.file
+                }
+              }"
+              class="mt-1 inline-block text-xs text-primary hover:underline"
+            >
+              标注此图
+            </router-link>
           </div>
         </div>
         <el-empty v-if="!previewLoading && !(previewData?.rows?.length)" description="暂无预览数据" />

@@ -1,4 +1,5 @@
 import type { FunctionalComponent } from "vue";
+import { workbenchTitle } from "@/router/menuTitles";
 const { VITE_HIDE_HOME } = import.meta.env;
 
 export const routerArrays: Array<RouteConfigs> =
@@ -8,7 +9,7 @@ export const routerArrays: Array<RouteConfigs> =
           path: "/dashboard",
           name: "Home",
           meta: {
-            title: "menus.pureHome",
+            title: workbenchTitle,
             icon: "ep/home-filled"
           }
         }

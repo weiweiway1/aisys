@@ -69,6 +69,8 @@ panel:
   pureMultiTagsCache: MultiTags Cache
 menus:
   pureHome: Home
+  workbench: Workbench
+  workbenchOverview: Workbench Overview
   pureLogin: Login
   pureEmpty: Empty Page
   pureTable: Table

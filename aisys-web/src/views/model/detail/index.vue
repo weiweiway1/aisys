@@ -384,7 +384,7 @@ onMounted(() => {
     <el-card shadow="never" class="version-card">
       <template #header>
         <div style="display: flex; justify-content: space-between; align-items: center">
-          <span>版本列表</span>
+          <span>模型文件管理</span>
           <el-button v-perms="['model:create']" type="primary" size="small" @click="openUpload">
             上传新版本
           </el-button>

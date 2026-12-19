@@ -70,7 +70,7 @@ function onChange(val, item) {
       </div>
       <el-divider />
     </div>
-    <p class="text-xs text-gray-400">偏好保存在本地浏览器（跨刷新保留）。如需统一管理通知规则，请前往「系统管理 → 通知规则」。</p>
+    <p class="text-xs text-gray-400">偏好保存在本地浏览器（跨刷新保留）。如需统一管理通知规则，请前往「配置管理 → 通知规则」。</p>
   </div>
 </template>
 

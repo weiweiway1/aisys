@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { h, onMounted, reactive, ref, watch } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { ElMessage, ElMessageBox, ElTag, ElButton } from "element-plus";
 import dayjs from "dayjs";
 import type { FormInstance, FormRules } from "element-plus";
@@ -21,6 +21,7 @@ import {
 
 defineOptions({ name: "DatasetList" });
 
+const route = useRoute();
 const router = useRouter();
 
 const loading = ref(false);
@@ -239,6 +240,14 @@ onMounted(() => { fetchList(); });
 
 <template>
   <div class="dataset-list-container">
+    <el-alert
+      v-if="route.query.mode === 'annotation'"
+      title="打开已上传的图像数据集，在版本预览中点击「标注此图」。"
+      type="info"
+      :closable="false"
+      class="mb-3"
+      show-icon
+    />
     <el-form :inline="true" class="search-form" @submit.prevent>
       <el-form-item label="关键词">
         <el-input v-model="query.keyword" placeholder="数据集名称" clearable style="width:200px" @keyup.enter="handleSearch" />

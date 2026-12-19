@@ -71,8 +71,9 @@ export default [
     name: "EvaluationReport",
     component: () => import("@/views/evaluation/report/index.vue"),
     meta: {
-      title: "评测报告",
-      showLink: false
+      title: "测试结果报告",
+      showLink: false,
+      activePath: "/evaluation/tasks"
     }
   }
 ] satisfies Array<RouteConfigsTable>;

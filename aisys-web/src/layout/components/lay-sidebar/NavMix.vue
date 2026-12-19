@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { isAllEmpty } from "@pureadmin/utils";
 import { useNav } from "@/layout/hooks/useNav";
 import { transformI18n } from "@/plugins/i18n";
 import LaySearch from "../lay-search/index.vue";
@@ -39,11 +38,12 @@ const {
 
 function getDefaultActive(routePath) {
   const wholeMenus = usePermissionStoreHook().wholeMenus;
-  /** 当前路由的父级路径 */
-  const parentRoutes = getParentPaths(routePath, wholeMenus)[0];
-  defaultActive.value = !isAllEmpty(route.meta?.activePath)
-    ? route.meta.activePath
-    : findRouteByPath(parentRoutes, wholeMenus)?.children[0]?.path;
+  const activePath = route.meta.activePath ?? routePath;
+  const rootPath = getParentPaths(activePath, wholeMenus)[0] ?? activePath;
+  const rootMenu = findRouteByPath(rootPath, wholeMenus);
+  defaultActive.value = rootMenu
+    ? resolvePath(rootMenu) ?? rootMenu.redirect
+    : undefined;
 }
 
 onMounted(() => {

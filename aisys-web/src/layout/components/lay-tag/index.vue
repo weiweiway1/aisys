@@ -5,6 +5,7 @@ import NProgress from "@/utils/progress";
 import { RouteConfigs } from "../../types";
 import { useTags } from "../../hooks/useTag";
 import { routerArrays } from "@/layout/types";
+import { getMenuTitle } from "@/router/menuTitles";
 import { onClickOutside } from "@vueuse/core";
 import TagChrome from "./components/TagChrome.vue";
 import { handleAliveRoute, getTopMenu } from "@/router/utils";
@@ -597,7 +598,7 @@ onBeforeUnmount(() => {
             <span
               class="tag-title dark:text-text_color_primary! dark:hover:text-primary!"
             >
-              {{ transformI18n(item.meta.title) }}
+              {{ getMenuTitle(item) }}
             </span>
             <span
               v-if="
@@ -626,7 +627,7 @@ onBeforeUnmount(() => {
               <TagChrome />
             </div>
             <span class="tag-title">
-              {{ transformI18n(item.meta.title) }}
+              {{ getMenuTitle(item) }}
             </span>
             <span
               v-if="isFixedTag(item) ? false : index !== 0"
