@@ -14,6 +14,7 @@ defineOptions({
 });
 
 // ======================== 基础状态 ========================
+const props = defineProps<{ scope?: import("@/api/evaluationWorkspace").Scope }>();
 const loading = ref(false);
 const benchmarkId = ref<number | undefined>(undefined);
 const benchmarkOptions = ref<Array<{ id: number; label: string }>>([]);
@@ -356,7 +357,7 @@ const getList = async () => {
   }
   loading.value = true;
   try {
-    const res = await getLeaderboard({ benchmarkId: benchmarkId.value, sortBy: sortBy.value });
+    const res = await getLeaderboard({ ...props.scope, benchmarkId: benchmarkId.value, sortBy: sortBy.value });
     if (res?.code === 0) {
       const payload = res?.data;
       let rows: any[] = [];

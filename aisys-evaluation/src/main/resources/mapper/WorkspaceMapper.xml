@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.aisys.evaluation.mapper.WorkspaceMapper">
+    <sql id="member">
+        (p.created_by=#{a.user} OR EXISTS(
+            SELECT 1 FROM project_member m WHERE m.project_id=p.id AND m.user_id=#{a.user}))
+    </sql>
+    <sql id="visible">
+        (<include refid="member"/> OR (ep.kind='platform' AND #{a.reviewer}))
+    </sql>
+    <sql id="projectFields">
+        SELECT p.id, p.name, p.description, ep.kind, ep.stage, p.created_by AS owner_id, u.username AS owner,
+               ep.updated_at, p.created_by=#{a.user} AS can_manage,
+               ep.kind='platform' AND ep.stage='submitted' AND #{a.reviewer} AND p.created_by != #{a.user} AS can_review,
+               ep.stage='active' AND <include refid="member"/> AS can_execute
+        FROM evaluation_project ep
+        JOIN project p ON p.id=ep.project_id AND p.tenant_id=ep.tenant_id
+        LEFT JOIN aisys_user u ON u.id=p.created_by AND u.tenant_id=p.tenant_id
+        WHERE ep.tenant_id=#{a.tenant} AND <include refid="visible"/>
+    </sql>
+    <select id="projects" resultType="com.aisys.evaluation.dto.WorkspaceDtos$Project">
+        <include refid="projectFields"/> ORDER BY ep.updated_at DESC, p.id DESC
+    </select>
+    <select id="project" resultType="com.aisys.evaluation.dto.WorkspaceDtos$Project">
+        <include refid="projectFields"/> AND p.id=#{id}
+        <if test="lock">FOR UPDATE OF ep</if>
+    </select>
+    <!-- 未接入测试项目的旧任务和自动评测沿用租户范围，不回填历史数据。 -->
+    <sql id="scope">
+        LEFT JOIN evaluation_run r ON r.tenant_id=t.tenant_id AND r.task_id=t.id
+        LEFT JOIN evaluation_project ep ON ep.tenant_id=t.tenant_id AND ep.project_id=t.project_id
+        LEFT JOIN project p ON p.tenant_id=ep.tenant_id AND p.id=ep.project_id
+        LEFT JOIN evaluation_task prev ON prev.tenant_id=t.tenant_id AND prev.id=r.previous_task_id AND prev.project_id IS NOT DISTINCT FROM t.project_id
+        WHERE t.tenant_id=#{a.tenant} AND (ep.project_id IS NULL OR <include refid="visible"/>)
+    </sql>
+    <select id="run" resultType="com.aisys.evaluation.dto.WorkspaceDtos$Run">
+        SELECT COALESCE(r.root_id,t.id) AS root_id,COALESCE(r.run_no,1) AS number,r.previous_task_id,
+               prev.name AS previous_task_name, COALESCE(r.series_id,t.id) AS series_id, p.name AS project_name,
+               CASE WHEN ep.project_id IS NULL THEN NOT #{a.direct}
+                    ELSE ep.stage!='active' OR NOT <include refid="member"/> END AS read_only,
+               r.benchmark_snapshot::text
+        FROM evaluation_task t <include refid="scope"/> AND t.id=#{task}
+    </select>
+    <sql id="filter">
+        <include refid="scope"/>
+        <if test="f.projectId != null"> AND t.project_id=#{f.projectId} </if>
+        <if test="f.seriesId != null"> AND COALESCE(r.series_id,t.id)=#{f.seriesId} </if>
+        <if test="f.unassigned"> AND ep.project_id IS NULL </if>
+        <if test="f.rootId != null"> AND COALESCE(r.root_id,t.id)=#{f.rootId} </if>
+        <if test="f.benchmarkId != null"> AND t.benchmark_id=#{f.benchmarkId} </if>
+        <if test="f.status != null and f.status != ''"> AND t.status=#{f.status} </if>
+    </sql>
+    <sql id="runs">
+        FROM evaluation_task t <include refid="filter"/>
+        <choose>
+            <when test="f.view == 'records'">
+                AND (t.started_at IS NOT NULL OR t.status IN ('running','completed','completed_with_errors','failed'))
+            </when>
+            <when test="f.view == 'reports'">AND t.status IN ('completed','completed_with_errors')</when>
+            <otherwise>
+                AND NOT EXISTS (SELECT 1 FROM evaluation_run n WHERE n.tenant_id=t.tenant_id
+                    AND n.root_id=COALESCE(r.root_id,t.id) AND n.run_no &gt; COALESCE(r.run_no,1))
+            </otherwise>
+        </choose>
+    </sql>
+    <select id="page" resultMap="com.aisys.evaluation.mapper.EvaluationTaskMapper.TaskMap">
+        SELECT t.* <include refid="runs"/> ORDER BY t.id DESC LIMIT #{size} OFFSET #{offset}
+    </select>
+    <select id="count" resultType="long">SELECT COUNT(*) <include refid="runs"/></select>
+    <select id="rankedResults" resultType="long">
+        SELECT DISTINCT ON (s.model_version_id) s.id FROM evaluation_result s
+        JOIN evaluation_task t ON t.id=s.evaluation_task_id AND t.tenant_id=s.tenant_id
+        <include refid="filter"/>
+        <if test="f.projectId == null">AND (ep.kind IS NULL OR ep.kind!='self')</if>
+        AND t.status IN ('completed','completed_with_errors')
+        AND EXISTS (SELECT 1 FROM evaluation_subtask st WHERE st.parent_task_id=t.id
+            AND st.tenant_id=t.tenant_id AND st.model_version_id=s.model_version_id AND st.status='completed')
+        ORDER BY s.model_version_id,s.completed_at DESC,s.id DESC
+    </select>
+</mapper>

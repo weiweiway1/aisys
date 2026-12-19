@@ -171,6 +171,16 @@ function handleAsyncRoutes(routeList) {
   }
 
   if (findRouteByPath("/evaluation/tasks", visibleRoutes)) {
+    const evaluation = findRouteByPath("/evaluation", routeList);
+    for (const child of evaluation?.children ?? []) {
+      if (["/evaluation/tasks", "/evaluation/leaderboard"].includes(child.path))
+        Object.assign(child, { component: "evaluation/workspace/Workspace" });
+    }
+    evaluation?.children?.unshift({
+      path: "/evaluation/projects",
+      name: "EvaluationProjects",
+      meta: { title: "测试项目管理" }
+    });
     const title = "智能系统测评";
     routeList.push({
       path: "/system-evaluation",

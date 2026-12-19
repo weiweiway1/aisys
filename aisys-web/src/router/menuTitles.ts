@@ -12,8 +12,8 @@ export const menuTitleOverrides = new Map<string, string>([
   ["/training/monitor/:id", "训练任务详情"],
   ["/evaluation", "算法模型测评"],
   ["/evaluation/benchmarks", "测评基准"],
-  ["/evaluation/tasks", "测试任务管理"],
-  ["/evaluation/leaderboard", "测试结果管理"],
+  ["/evaluation/tasks", "测试执行"],
+  ["/evaluation/leaderboard", "测试记录与结果"],
   ["/system", "配置管理"]
 ]);
 

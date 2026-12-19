@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.aisys.evaluation.dto.WorkspaceDtos.Filter;
 import java.util.List;
 
 /**
@@ -54,9 +55,13 @@ public class EvaluationTaskController {
             @RequestParam(value = "projectId", required = false) Long projectId,
             @RequestParam(value = "benchmarkId", required = false) Long benchmarkId,
             @RequestParam(value = "status", required = false) String status,
+            @RequestParam(required = false) Long seriesId,
+            @RequestParam(required = false) Long rootId,
+            @RequestParam(defaultValue = "false") boolean unassigned,
+            @RequestParam(defaultValue = "tasks") String view,
             @RequestParam(value = "page", defaultValue = "1") int page,
             @RequestParam(value = "size", defaultValue = "20") int size) {
-        return ApiResponse.success(taskService.list(projectId, benchmarkId, status, page, size));
+        return ApiResponse.success(taskService.list(new Filter(projectId, seriesId, rootId, unassigned, view, benchmarkId, status), page, size));
     }
 
     @GetMapping("/tasks/{id}")
@@ -89,9 +94,8 @@ public class EvaluationTaskController {
 
     @PostMapping("/tasks/{id}/rerun")
     @AuditLog(action = "RERUN", resource = "EVALUATION_TASK", description = "重跑评测任务", resourceId = "#id")
-    public ApiResponse<Void> rerun(@PathVariable("id") Long id) {
-        taskService.rerun(id);
-        return ApiResponse.success();
+    public ApiResponse<Long> rerun(@PathVariable("id") Long id) {
+        return ApiResponse.success(taskService.rerun(id));
     }
 
     // ---------- 结果 / 样本 ----------
@@ -114,12 +118,15 @@ public class EvaluationTaskController {
     @GetMapping("/leaderboard")
     public ApiResponse<List<LeaderboardEntry>> leaderboard(
             @RequestParam(value = "benchmarkId", required = false) Long benchmarkId,
+            @RequestParam(required = false) Long projectId,
+            @RequestParam(required = false) Long seriesId,
+            @RequestParam(defaultValue = "false") boolean unassigned,
             @RequestParam(value = "sortBy", required = false) String sortBy) {
         // benchmarkId 可选：未指定时返回空列表，避免前端未传参时 MissingServletRequestParameterException → 500
         if (benchmarkId == null) {
             return ApiResponse.success(java.util.List.of());
         }
-        return ApiResponse.success(taskService.leaderboard(benchmarkId, sortBy));
+        return ApiResponse.success(taskService.leaderboard(new Filter(projectId, seriesId, null, unassigned, null, benchmarkId, null), sortBy));
     }
 
     @GetMapping("/comparison")
@@ -132,6 +139,7 @@ public class EvaluationTaskController {
     /** 获取某任务的评测报告（查看页面用）。 */
     @GetMapping("/tasks/{id}/report")
     public ApiResponse<EvaluationReportResponse> getReport(@PathVariable("id") Long id) {
+        taskService.getById(id);
         return ApiResponse.success(reportService.getReportByTaskId(id));
     }
 
@@ -147,7 +155,8 @@ public class EvaluationTaskController {
             throw new com.aisys.common.core.exception.BusinessException(
                 com.aisys.evaluation.constant.EvaluationErrorCode.EVALUATION_TASK_NOT_FOUND);
         }
-        taskService.getById(id); // 提交前校验任务存在且属于当前租户。
+        if (taskService.getById(id).run().readOnly())
+            throw new com.aisys.common.core.exception.BusinessException(500011, "当前记录只读");
         reportService.generateReportAsync(id, force, tenantId);
         return ApiResponse.success();
     }
@@ -155,6 +164,7 @@ public class EvaluationTaskController {
     /** 下载 Markdown 格式报告。 */
     @GetMapping(value = "/tasks/{id}/report/download/md", produces = "text/markdown;charset=UTF-8")
     public org.springframework.http.ResponseEntity<String> downloadMd(@PathVariable("id") Long id) {
+        taskService.getById(id);
         String md = reportService.getReportMd(id);
         if (md == null || md.isBlank()) {
             return org.springframework.http.ResponseEntity.notFound().build();
@@ -169,6 +179,7 @@ public class EvaluationTaskController {
      *  如需真正的 .docx 格式，需集成 Apache POI / docx4j 库。 */
     @GetMapping(value = "/tasks/{id}/report/download/word", produces = "application/msword;charset=UTF-8")
     public org.springframework.http.ResponseEntity<byte[]> downloadWord(@PathVariable("id") Long id) throws Exception {
+        taskService.getById(id);
         String html = reportService.getReportHtml(id);
         if (html == null || html.isBlank()) {
             return org.springframework.http.ResponseEntity.notFound().build();

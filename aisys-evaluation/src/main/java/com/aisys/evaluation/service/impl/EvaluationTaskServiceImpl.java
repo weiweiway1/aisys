@@ -34,6 +34,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.aisys.evaluation.dto.WorkspaceDtos.Filter;
+import com.aisys.evaluation.dto.WorkspaceDtos.Actor;
+import com.aisys.evaluation.dto.WorkspaceDtos.Run;
+import com.aisys.evaluation.service.RunHistory;
+
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -59,6 +64,7 @@ public class EvaluationTaskServiceImpl implements EvaluationTaskService {
 
     private static final Logger log = LoggerFactory.getLogger(EvaluationTaskServiceImpl.class);
 
+    private final RunHistory history;
     private final EvaluationTaskMapper taskMapper;
     private final EvaluationSubtaskMapper subtaskMapper;
     private final EvaluationResultMapper resultMapper;
@@ -75,7 +81,9 @@ public class EvaluationTaskServiceImpl implements EvaluationTaskService {
                                      EventPublisher eventPublisher,
                                      com.aisys.evaluation.client.ModelClient modelClient,
                                      com.aisys.evaluation.client.DatasetClient datasetClient,
-                                     EvaluationReportService reportService) {
+                                     EvaluationReportService reportService,
+                                     RunHistory history) {
+        this.history = history;
         this.taskMapper = taskMapper;
         this.subtaskMapper = subtaskMapper;
         this.resultMapper = resultMapper;
@@ -91,11 +99,16 @@ public class EvaluationTaskServiceImpl implements EvaluationTaskService {
     @Override
     @Transactional
     public EvaluationTaskResponse create(EvaluationTaskCreateRequest request) {
-        Long tenantId = currentTenant();
         if (request.modelVersionIds() == null || request.modelVersionIds().isEmpty()) {
             throw new BusinessException(EvaluationErrorCode.NO_MODEL_VERSIONS);
         }
 
+        history.checkProject(request.projectId());
+        return insertTask(request, null);
+    }
+
+    private EvaluationTaskResponse insertTask(EvaluationTaskCreateRequest request, Run previous) {
+        Long tenantId = currentTenant();
         // 校验 benchmark 存在且 active
         Benchmark benchmark = benchmarkMapper.selectByIdAndTenant(request.benchmarkId(), tenantId);
         if (benchmark == null) {
@@ -116,6 +129,7 @@ public class EvaluationTaskServiceImpl implements EvaluationTaskService {
         task.setConfig(request.config());
         task.setCreatedBy(UserContext.getUserId());
         taskMapper.insert(task);
+        history.register(task, request.previousTaskId(), previous);
 
         // 为每个 model_version 创建子任务
         List<EvaluationSubtask> subtasks = new ArrayList<>();
@@ -144,11 +158,13 @@ public class EvaluationTaskServiceImpl implements EvaluationTaskService {
 
     @Override
     @Transactional(readOnly = true)
-    public PageResult<EvaluationTaskResponse> list(Long projectId, Long benchmarkId, String status, int page, int size) {
-        Long tenantId = currentTenant();
-        int offset = (page - 1) * size;
-        List<EvaluationTask> items = taskMapper.selectPage(tenantId, projectId, benchmarkId, status, offset, size);
-        long total = taskMapper.count(tenantId, projectId, benchmarkId, status);
+    public PageResult<EvaluationTaskResponse> list(Filter filter, int page, int size) {
+        Actor actor = Actor.current();
+        Long tenantId = actor.tenant();
+        page = Math.max(1, page);
+        size = Math.clamp(size, 1, 200);
+        List<EvaluationTask> items = history.queries().page(actor, filter, Math.multiplyExact(page - 1, size), size);
+        long total = history.queries().count(actor, filter);
         return PageResult.of(
                 items.stream().map(t -> toResponse(t, subtaskMapper.selectByParentTaskId(t.getId(), tenantId))).toList(),
                 total, page, size
@@ -159,10 +175,10 @@ public class EvaluationTaskServiceImpl implements EvaluationTaskService {
     @Transactional
     public void delete(Long id) {
         Long tenantId = currentTenant();
-        EvaluationTask task = taskMapper.selectByIdAndTenant(id, tenantId);
-        if (task == null) {
-            throw new BusinessException(EvaluationErrorCode.EVALUATION_TASK_NOT_FOUND);
-        }
+        EvaluationTask task = lockTask(id, tenantId);
+        history.checkDeletion(task);
+        if (task.getStartedAt() != null || !EvaluationConstants.STATUS_PENDING.equals(task.getStatus()))
+            throw new BusinessException(500011, "已执行的测试记录不能删除");
         // 清理评测结果（evaluation_result 无 FK 级联，否则成孤儿污染排行榜/对比）
         resultMapper.deleteByTaskId(id, tenantId);
         // 清理评测报告
@@ -177,12 +193,12 @@ public class EvaluationTaskServiceImpl implements EvaluationTaskService {
     @Transactional
     public void start(Long id) {
         Long tenantId = currentTenant();
-        EvaluationTask task = mustGetTask(id, tenantId);
-        if (EvaluationConstants.STATUS_RUNNING.equalsIgnoreCase(task.getStatus())) {
+        EvaluationTask task = lockTask(id, tenantId);
+        if (!EvaluationConstants.STATUS_PENDING.equalsIgnoreCase(task.getStatus())) {
             throw new BusinessException(EvaluationErrorCode.TASK_ALREADY_RUNNING);
         }
 
-        Benchmark benchmark = benchmarkMapper.selectByIdAndTenant(task.getBenchmarkId(), tenantId);
+        Benchmark benchmark = history.onStart(task, benchmarkMapper.selectByIdAndTenant(task.getBenchmarkId(), tenantId));
         List<EvaluationSubtask> subtasks = subtaskMapper.selectByParentTaskId(id, tenantId);
         if (subtasks.isEmpty()) {
             throw new BusinessException(EvaluationErrorCode.NO_MODEL_VERSIONS);
@@ -226,7 +242,8 @@ public class EvaluationTaskServiceImpl implements EvaluationTaskService {
     @Transactional
     public void stop(Long id) {
         Long tenantId = currentTenant();
-        EvaluationTask task = mustGetTask(id, tenantId);
+        EvaluationTask task = lockTask(id, tenantId);
+        history.writable(task);
         if (!isLive(task.getStatus())) {
             throw new BusinessException(EvaluationErrorCode.TASK_NOT_RUNNING);
         }
@@ -238,22 +255,22 @@ public class EvaluationTaskServiceImpl implements EvaluationTaskService {
 
     @Override
     @Transactional
-    public void rerun(Long id) {
-        Long tenantId = currentTenant();
-        EvaluationTask task = mustGetTask(id, tenantId);
-        List<EvaluationSubtask> subtasks = subtaskMapper.selectByParentTaskId(id, tenantId);
-        // 清理上一次运行的评测结果（否则 writeResultIfAbsent 命中旧结果，新分数被丢弃）
-        resultMapper.deleteByTaskId(id, tenantId);
-        // 清理上一次的报告（否则用户看到过期报告且不会重新生成）
-        try { reportService.deleteReport(id); } catch (Exception ignored) {}
-        // 重置所有子任务为 pending
-        for (EvaluationSubtask st : subtasks) {
-            subtaskMapper.updateStatus(st.getId(), tenantId, EvaluationConstants.STATUS_PENDING, null, null, null, null);
-        }
-        taskMapper.updateStatus(id, tenantId, EvaluationConstants.STATUS_PENDING, 0, null, null);
-        log.info("[rerun] 重置评测任务 id={} 子任务数={}", id, subtasks.size());
-        // 直接进入启动流程
-        start(id);
+    public Long rerun(Long id) {
+        EvaluationTask task = lockTask(id, currentTenant());
+        if (!isTerminal(task.getStatus()) && !EvaluationConstants.STATUS_STOPPED.equals(task.getStatus()))
+            throw new BusinessException(500011, "仅已结束的任务可以复测");
+        Run previous = history.forRetry(task);
+        var copy = new EvaluationTaskCreateRequest(task.getProjectId(), previous.previousTaskId(),
+                task.getBenchmarkId(), task.getName(), EvalJson.toLongList(task.getModelVersionIds()), task.getConfig());
+        Long next = insertTask(copy, previous).id();
+        start(next);
+        return next;
+    }
+
+    private EvaluationTask lockTask(Long id, Long tenant) {
+        var task = taskMapper.selectByIdAndTenantForUpdate(id, tenant);
+        if (task == null) throw new BusinessException(EvaluationErrorCode.EVALUATION_TASK_NOT_FOUND);
+        return task;
     }
 
     // ====================== 状态消费 / 聚合 / 写结果 ======================
@@ -387,6 +404,7 @@ public class EvaluationTaskServiceImpl implements EvaluationTaskService {
     public List<EvaluationResultResponse> results(Long id) {
         Long tenantId = currentTenant();
         EvaluationTask task = mustGetTask(id, tenantId);
+        history.read(task);
         return resultMapper.selectByTaskId(task.getId(), tenantId).stream()
                 .map(this::toResultResponse)
                 .toList();
@@ -396,11 +414,14 @@ public class EvaluationTaskServiceImpl implements EvaluationTaskService {
     @Transactional(readOnly = true)
     public SamplePage samples(Long id, Long resultId, int page, int size) {
         Long tenantId = currentTenant();
+        history.read(mustGetTask(id, tenantId));
         // 简化：评测样本明细由 resource 写入 detail_path（对象存储），本服务不落样本明细表。
         // 此处分页返回占位结构（按 result 维度），真实明细由前端通过 storage presign 下载 detail_path。
         EvaluationResult result = null;
         if (resultId != null) {
             result = resultMapper.selectByIdAndTenant(resultId, tenantId);
+            if (result == null || !id.equals(result.getEvaluationTaskId()))
+                throw new BusinessException(EvaluationErrorCode.RESULT_NOT_FOUND);
         } else {
             List<EvaluationResult> rs = resultMapper.selectByTaskId(id, tenantId);
             if (!rs.isEmpty()) result = rs.get(0);
@@ -418,11 +439,13 @@ public class EvaluationTaskServiceImpl implements EvaluationTaskService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<LeaderboardEntry> leaderboard(Long benchmarkId, String sortBy) {
+    public List<LeaderboardEntry> leaderboard(Filter filter, String sortBy) {
         Long tenantId = currentTenant();
         String metric = (sortBy == null || sortBy.isBlank())
                 ? EvaluationConstants.DEFAULT_SORT_METRIC : sortBy;
-        List<EvaluationResult> rs = resultMapper.selectByBenchmark(benchmarkId, tenantId);
+        List<Long> ids = history.queries().rankedResults(Actor.current(), filter);
+        if (ids.isEmpty()) return List.of();
+        List<EvaluationResult> rs = resultMapper.selectByIds(ids, tenantId);
 
         // ★ 当未指定排序指标（或为空）时，从数据中自动推断首个可用的数值型指标
         if (metric.isEmpty() && !rs.isEmpty()) {
@@ -538,6 +561,7 @@ public class EvaluationTaskServiceImpl implements EvaluationTaskService {
         if (rs.isEmpty()) {
             throw new BusinessException(EvaluationErrorCode.RESULT_NOT_FOUND);
         }
+        for (var r : rs) history.read(mustGetTask(r.getEvaluationTaskId(), tenantId));
         Long benchmarkId = rs.get(0).getBenchmarkId();
         List<ResultComparisonEntry> entries = rs.stream()
                 .map(r -> new ResultComparisonEntry(r.getId(), r.getModelVersionId(),
@@ -563,10 +587,11 @@ public class EvaluationTaskServiceImpl implements EvaluationTaskService {
     }
 
     private EvaluationTaskResponse toResponse(EvaluationTask t, List<EvaluationSubtask> subtasks) {
+        Run run = history.read(t);
         // 查询评测集名称
         String benchmarkName = null;
         if (t.getBenchmarkId() != null) {
-            Benchmark bm = benchmarkMapper.selectByIdAndTenant(t.getBenchmarkId(), t.getTenantId());
+            Benchmark bm = run.snapshot() == null ? benchmarkMapper.selectByIdAndTenant(t.getBenchmarkId(), t.getTenantId()) : RunHistory.restore(run.snapshot());
             if (bm != null) {
                 benchmarkName = bm.getName();
             }
@@ -581,7 +606,7 @@ public class EvaluationTaskServiceImpl implements EvaluationTaskService {
                 EvalJson.toLongList(t.getModelVersionIds()),
                 t.getStatus(), t.getProgress(), t.getConfig(),
                 t.getStartedAt(), t.getCompletedAt(), t.getCreatedBy(),
-                t.getCreatedAt(), t.getUpdatedAt(), summaries
+                t.getCreatedAt(), t.getUpdatedAt(), summaries, run
         );
     }
 
@@ -730,14 +755,14 @@ public class EvaluationTaskServiceImpl implements EvaluationTaskService {
         String taskName = String.format("自动评测-%s-v%s",
                 modelNameForVersion(modelVersionId), Instant.now().getEpochSecond());
         EvaluationTaskCreateRequest request = new EvaluationTaskCreateRequest(
-                null,   // projectId — 自动评测不需要项目归属
+                null, null,   // 自动评测不关联项目和上一任务
                 benchmark.getId(),
                 taskName,
                 List.of(modelVersionId),
                 null    // config
         );
 
-        EvaluationTaskResponse task = create(request);
+        EvaluationTaskResponse task = insertTask(request, null);
         log.info("[AutoEval] 已创建评测任务 taskId={} modelVersionId={} benchmarkId={}",
                 task.id(), modelVersionId, benchmark.getId());
 

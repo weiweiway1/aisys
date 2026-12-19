@@ -30,7 +30,7 @@ class EvaluationResultPersistenceTest {
         when(subtasks.selectByIdAndTenant(20L, 1L)).thenReturn(subtask);
         when(tasks.selectByIdAndTenant(10L, 1L)).thenReturn(task, null);
         when(results.selectByTaskId(10L, 1L)).thenReturn(List.of());
-        var service = new EvaluationTaskServiceImpl(tasks, subtasks, results, null, null, null, null, null);
+        var service = new EvaluationTaskServiceImpl(tasks, subtasks, results, null, null, null, null, null, null);
         var message = new TaskStatusMessage();
         message.setTenantId(1L);
         message.setSubtaskId(20L);
