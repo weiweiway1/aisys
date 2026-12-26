@@ -414,6 +414,31 @@ docker load -i example-model-v1.0.0.tar
 
 一个交付 tar 只包含本次模型版本的目标镜像。部署节点的架构必须与镜像一致；当前已验证的 `yolo:v3` 包是 Linux amd64。每次修改入口、依赖、配置或权重后使用新标签：Agent 检测到同名镜像已存在时会跳过下载和加载，覆盖旧标签可能继续运行旧内容。
 
+### 7.1 从已上传版本导出 ONNX
+
+在「模型列表 → 导出 ONNX」中选择就绪版本，或进入「模型详情 → 模型文件管理」操作。首次导出会在后台运行，关闭窗口后可重新打开查看结果。导出成功后点击「下载 ONNX」。重新导出失败时，之前的文件仍可下载。导出不会修改原镜像、版本和训练结果。
+
+沿用上面 Dockerfile 的 `COPY weights/ ./weights/`。每次打包在该目录放入与评测入口一致的交付文件，勿混入其他版本的模型。转换服务从最新层往前读取，支持跨层保留的权重。它不会执行上传镜像中的代码，也不会在 `initial_weights/`、`checkpoints/` 或历史训练目录中猜选权重。
+
+| 镜像内交付文件 | 导出要求 |
+|---|---|
+| `/opt/aisys/weights/best.pt` | 本项目的 Ultralytics YOLO 检查点，或包含 `state_dict` 和 `config.model` 的 TCN、LSTM、Informer 检查点 |
+| `/opt/aisys/weights/best.pth` | 本项目的 ViT-B/16 或 Faster R-CNN ResNet50 FPN 权重，支持 `model_state` |
+| `/opt/aisys/weights/model.onnx` | 自定义结构可以随包提供已导出的单文件图。与权重在同一层时优先使用该图，请在更换权重时同步更新 |
+
+也可以直接上传上述检查点或单文件 ONNX 用于导出。原训练和评测通道依然要求 Docker 镜像包。仅有参数、缺少已适配结构的任意权重不能自动恢复计算图。直接提供的 ONNX 需通过结构检查和 ONNX Runtime 加载。PyTorch 导出还会用相同输入对比源模型与 ONNX 的输出。
+
+当前导出为 FP32、opset 17、固定批量 1。YOLO 分类输入尺寸取自训练参数，已验证样例为 `[1,3,192,192]`。ViT 为 `[1,3,224,224]`，Faster R-CNN 为 `[1,3,128,128]`，三种车控时序模型为 `[1,2048,1]`。使用方应沿用训练时的预处理和标签映射。转换检查只验证推理一致性，正式评测仍需完整测试集。
+
+从 `aisys/` 部署此次变更，已有平台基础服务需处于运行状态。
+
+```bash
+docker compose -f deploy/docker-compose.yml up -d --build --no-deps onnx-exporter model web
+docker compose -f deploy/docker-compose.yml logs --tail=100 onnx-exporter model
+```
+
+转换服务仅在内部网络监听，不需要 Docker socket 或对象存储凭据。模型服务按租户、模型、版本和版本更新时间隔离存储，并在下载时签发 10 分钟有效的链接。部署时需为转换服务预留完整镜像包、提取权重和输出图的临时磁盘空间。当前单个包最大 32 GiB，单个交付文件最大 1 GiB，转换子进程超时为 15 分钟。
+
 ## 8. 本地验证：先证明模型真的运行，再上传平台
 
 准备一个包含真实样本的小数据集，覆盖模型需要的类别与分区。使用与正式平台上传一致的归档结构解压后测试。下例假设：

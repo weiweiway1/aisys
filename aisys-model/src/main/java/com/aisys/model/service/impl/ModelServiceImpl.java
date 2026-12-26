@@ -18,12 +18,14 @@ import com.aisys.model.mapper.ModelMapper;
 import com.aisys.model.mapper.ModelVersionMapper;
 import com.aisys.model.mq.ModelLifecycleMessage;
 import com.aisys.model.service.ModelService;
+import com.aisys.model.service.OnnxExportService;
 import com.aisys.common.core.constant.CommonConstants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -140,7 +142,13 @@ public class ModelServiceImpl implements ModelService {
     public void deleteModel(Long id) {
         Model m = getModelOrThrow(id);
         // 1) 先收集要删除的存储路径（RLS 内读）
-        List<String> paths = modelMapper.selectVersionStoragePaths(id);
+        List<String> paths = new ArrayList<>();
+        for (ModelVersion version : versionMapper.selectByModelId(id)) {
+            if (version.getStoragePath() != null) paths.add(version.getStoragePath());
+            if (ModelConstants.VERSION_STATUS_READY.equals(version.getStatus())) {
+                paths.add(OnnxExportService.exportPath(version));
+            }
+        }
         // 2) 删 DB（model + 级联 model_version）
         modelMapper.deleteById(id);
         // 3) outbox：发 MODEL_DELETED 事件（事务内）

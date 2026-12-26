@@ -238,3 +238,29 @@ export const completeModelUpload = (
     { data }
   );
 };
+
+export interface OnnxStatus {
+  status: "idle" | "running" | "ready" | "failed";
+  message?: string;
+  downloadable: boolean;
+}
+
+type OnnxResponse<T> = { code: number; message: string; data: T };
+
+const onnxPath = (modelId: string, versionId: string | number) =>
+  `/api/v1/models/${modelId}/versions/${versionId}/onnx`;
+
+export const getOnnxStatus = (modelId: string, versionId: string | number) =>
+  http.request<OnnxResponse<OnnxStatus>>("get", onnxPath(modelId, versionId));
+
+export const exportOnnx = (
+  modelId: string, versionId: string | number, refresh: boolean
+) =>
+  http.request<OnnxResponse<OnnxStatus>>("post", onnxPath(modelId, versionId), {
+    params: { refresh }
+  });
+
+export const getOnnxDownload = (modelId: string, versionId: string | number) =>
+  http.request<OnnxResponse<{ url: string; fileName: string }>>(
+    "post", `${onnxPath(modelId, versionId)}/download`
+  );

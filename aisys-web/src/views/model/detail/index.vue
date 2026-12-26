@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { calculateFileHash } from "../uploadHash";
 import { computed, onMounted, reactive, ref } from "vue";
+import OnnxActions from "./OnnxActions.vue";
 import { useRoute, useRouter } from "vue-router";
 import { ElMessage, ElTag } from "element-plus";
 import dayjs from "dayjs";
@@ -129,26 +131,6 @@ const onFileRemove = () => {
   uploadForm.file = null;
 };
 
-/** 计算文件简易 hash */
-const calculateFileHash = (file: File): Promise<string> => {
-  return new Promise((resolve) => {
-    if (file.size > 50 * 1024 * 1024) {
-      resolve(`${file.size}-${file.name}`);
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const bytes = new Uint8Array(reader.result as ArrayBuffer);
-      let hash = file.size.toString(16);
-      for (let i = 0; i < Math.min(256, bytes.length); i++) {
-        hash += bytes[i].toString(16).padStart(2, "0");
-      }
-      resolve(hash);
-    };
-    reader.readAsArrayBuffer(file.slice(0, Math.min(file.size, 1024 * 1024)));
-  });
-};
-
 /** 将 S3 预签名 URL 改为同源 nginx 反代路径 /s3-upload/ */
 const fixPresignUrl = (url: string): string => {
   try {
@@ -225,6 +207,10 @@ const submitUpload = async () => {
     return;
   }
 
+  if (/\.tar(\.gz)?$/i.test(uploadForm.file.name) && !uploadForm.imageName.trim()) {
+    ElMessage.warning("请填写镜像包对应的 Docker 镜像名称");
+    return;
+  }
   const file = uploadForm.file;
   const version = uploadForm.version.trim();
   uploading.value = true;
@@ -241,8 +227,9 @@ const submitUpload = async () => {
     console.log("[Detail-Diag] 步骤1 ✅ versionId=", versionId);
 
     // 2. 初始化上传
-    uploadStatusText.value = "初始化上传...";
+    uploadStatusText.value = "校验文件内容...";
     const fileHash = await calculateFileHash(file);
+    uploadStatusText.value = "初始化上传...";
     console.log("[Detail-Diag] 步骤2: initiateUpload... fileSize=", file.size, "hash=", fileHash);
     const initRes: any = await initiateModelUpload(modelId.value, versionId, {
       fileSize: file.size,
@@ -417,6 +404,17 @@ onMounted(() => {
         <el-table-column label="创建时间" width="180">
           <template #default="{ row }">{{ formatDate(row.createdAt) }}</template>
         </el-table-column>
+        <el-table-column label="ONNX 导出" width="212" fixed="right">
+          <template #default="{ row }">
+            <OnnxActions
+              v-if="row.status?.toLowerCase() === 'ready'"
+              :key="modelId + '-' + row.id"
+              :model-id="modelId"
+              :version-id="row.id"
+            />
+            <span v-else>版本就绪后可导出</span>
+          </template>
+        </el-table-column>
         <template #empty>
           <span>暂无版本（点击「上传新版本」开始）</span>
         </template>
@@ -437,7 +435,7 @@ onMounted(() => {
         <el-form-item label="版本号">
           <el-input v-model="uploadForm.version" placeholder="例如 v2.0, v1.1-beta" />
         </el-form-item>
-        <el-form-item label="镜像名称" required>
+        <el-form-item label="镜像名称" :required="!!uploadForm.file?.name.match(/\.tar(\.gz)?$/i)">
           <el-input v-model="uploadForm.imageName" placeholder="例如 aisys/ultralytics-yolo-cls:v1（docker run 使用的镜像名）" />
           <div class="upload-tip">Docker 容器镜像名，用于训练/评测时 docker run 启动容器。必须与构建镜像时的 tag 一致。</div>
         </el-form-item>
@@ -448,11 +446,11 @@ onMounted(() => {
             :on-change="onFileChange"
             :on-remove="onFileRemove"
             :show-file-list="true"
-            accept=".pt,.pth,.onnx,.pb,.h5,.hl,.bin,.safetensors,.joblib,.pkl,.pickle"
+            accept=".tar,.tar.gz,.pt,.pth,.onnx,.pb,.h5,.hl,.bin,.safetensors,.joblib,.pkl,.pickle"
           >
             <el-button type="primary">选择模型文件</el-button>
             <template #tip>
-              <div class="upload-tip">支持 PyTorch/ONNX/TensorFlow 等格式；大文件自动分片上传（16MB/片）</div>
+              <div class="upload-tip">评测请上传单镜像 .tar 包，交付权重放入 /opt/aisys/weights/。也可上传 .pt、.pth 或 .onnx 用于导出。</div>
             </template>
           </el-upload>
         </el-form-item>

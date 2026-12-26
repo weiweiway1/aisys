@@ -142,13 +142,25 @@ services:
     env_file: [./secrets/jwt.env]
     depends_on: *deps-prn
 
+  # 私有转换服务只接收模型文件，不挂载 Docker socket，不接收对象存储凭据。
+  onnx-exporter:
+    build: { context: ../onnx-exporter }
+    restart: unless-stopped
+    networks: [onnx-internal]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 6g
+    pids_limit: 128
+
   model:
     build: { context: .., dockerfile: docker/model/Dockerfile }
     restart: unless-stopped
     environment: { <<: *backend-env, JAVA_XMX: "256m" }
     env_file: [./secrets/jwt.env]
+    networks: [default, onnx-internal]
     depends_on:
       <<: *deps-prn
+      onnx-exporter: { condition: service_started }
       seaweedfs: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
   dataset:
@@ -258,6 +270,10 @@ services:
     restart: unless-stopped
     command: ["tunnel", "--protocol", "http2", "--url", "http://web:80", "--no-autoupdate", "--loglevel", "info"]
     depends_on: [web]
+
+networks:
+  onnx-internal:
+    internal: true
 
 volumes:
   pgdata:

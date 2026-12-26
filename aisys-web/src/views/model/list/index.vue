@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { calculateFileHash } from "../uploadHash";
+import OnnxActions from "../detail/OnnxActions.vue";
 import { computed, h, onMounted, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage, ElMessageBox, ElTag, ElButton } from "element-plus";
@@ -6,6 +8,7 @@ import dayjs from "dayjs";
 import type { FormInstance, FormRules } from "element-plus";
 import {
   getModelList,
+  getModelVersions,
   createModel,
   deleteModel,
   publishModel,
@@ -14,6 +17,8 @@ import {
   completeModelUpload,
   modelTypeLabel,
   type ModelItem,
+  type ModelVersion,
+  type CompletedPart,
   type ModelPayload,
   type ModelStatus
 } from "@/api/model";
@@ -37,6 +42,29 @@ const canViewTestRecords = computed(() =>
 const loading = ref(false);
 const dataList = ref<ModelItem[]>([]);
 const total = ref(0);
+const exportVisible = ref(false);
+const exportModel = ref<ModelItem>();
+const exportVersions = ref<ModelVersion[]>([]);
+const loadingVersions = ref(false);
+
+async function openExport(row: ModelItem) {
+  exportModel.value = row;
+  exportVersions.value = [];
+  exportVisible.value = true;
+  loadingVersions.value = true;
+  try {
+    const res = await getModelVersions(row.id);
+    if (exportModel.value?.id !== row.id) return;
+    if (res.code !== 0) throw new Error(res.message || "读取版本失败");
+    exportVersions.value = Array.isArray(res.data) ? res.data : (res.data?.items ?? []);
+  } catch (error) {
+    if (exportModel.value?.id !== row.id) return;
+    exportVisible.value = false;
+    ElMessage.error(error instanceof Error ? error.message : "读取版本失败");
+  } finally {
+    if (exportModel.value?.id === row.id) loadingVersions.value = false;
+  }
+}
 
 const query = reactive({
   page: 1,
@@ -116,7 +144,7 @@ const columns: TableColumnList = [
   },
   {
     label: "操作",
-    width: 240,
+    width: 280,
     fixed: "right",
     cellRenderer: ({ row }) =>
       h("div", { class: "flex items-center gap-2" }, [
@@ -124,6 +152,11 @@ const columns: TableColumnList = [
           ElButton,
           { link: true, type: "primary", size: "small", onClick: () => goDetail(row) },
           () => "详情"
+        ),
+        h(
+          ElButton,
+          { link: true, type: "primary", size: "small", onClick: () => openExport(row) },
+          () => "导出 ONNX"
         ),
         h(
           ElButton,
@@ -273,7 +306,14 @@ const rules: FormRules = {
   type: [{ required: true, message: "请选择模型类型", trigger: "change" }],
   framework: [{ required: true, message: "请输入框架", trigger: "blur" }],
   version: [{ required: true, message: "请输入版本号", trigger: "blur" }],
-  imageName: [{ required: true, message: "请输入 Docker 镜像名称（用于训练/评测启动容器）", trigger: "blur" }]
+  imageName: [{
+    validator: (_rule, value, callback) => {
+      if (selectedFile.value?.name.match(/\.tar(\.gz)?$/i) && !value?.trim())
+        callback(new Error("请填写镜像包对应的 Docker 镜像名称"));
+      else callback();
+    },
+    trigger: "blur"
+  }]
 };
 
 // 模型类型 = 任务类型，与数据集 taskType 一致（图像分类/时序分类/目标检测）
@@ -282,29 +322,6 @@ const typeOptions = [
   { label: "时序分类", value: "time_series" },
   { label: "目标检测", value: "object_detection" }
 ];
-
-/** 计算文件的 SHA-256 hash（用于秒传检测） */
-const calculateFileHash = (file: File): Promise<string> => {
-  return new Promise((resolve) => {
-    // 大文件仅取前 1MB + 文件大小作为简易指纹，避免阻塞 UI
-    if (file.size > 50 * 1024 * 1024) {
-      resolve(`${file.size}-${file.name}`);
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const buffer = reader.result as ArrayBuffer;
-      // 简易 hash：用文件大小 + 前 256 字节 + 后 256 字节的组合
-      const bytes = new Uint8Array(buffer);
-      let hash = file.size.toString(16);
-      for (let i = 0; i < Math.min(256, bytes.length); i++) {
-        hash += bytes[i].toString(16).padStart(2, "0");
-      }
-      resolve(hash);
-    };
-    reader.readAsArrayBuffer(file.slice(0, Math.min(file.size, 1024 * 1024)));
-  });
-};
 
 /** 诊断日志：带时间戳的 console 输出 */
 const diag = (msg: string, data?: any) => {
@@ -495,10 +512,11 @@ const handleCreate = async () => {
       if (!verRes || verRes.code !== 0) throw new Error(verRes?.message || "创建版本失败");
       const versionId = verRes.data.id;
       diag(`步骤2 ✅ 创建版本 versionId=${versionId}`);
-      uploadStatusText.value = "初始化上传...";
 
       // 3. 计算文件 hash（秒传检测）
+      uploadStatusText.value = "校验文件内容...";
       const fileHash = await calculateFileHash(file);
+      uploadStatusText.value = "初始化上传...";
       diag(`步骤3 ✅ fileHash=${fileHash}`);
 
       // 4. 初始化分片上传（获取预签名 URL）
@@ -675,6 +693,38 @@ onMounted(() => {
       </template>
     </pure-table>
 
+    <el-dialog
+      v-model="exportVisible"
+      :title="'导出 ONNX · ' + (exportModel?.name ?? '')"
+      width="min(620px, 94vw)"
+      destroy-on-close
+    >
+      <p class="mb-3 text-sm text-gray-500">
+        选择要导出的版本。关闭窗口后任务会继续执行，完成后可在这里下载。
+      </p>
+      <el-table
+        v-if="exportModel"
+        v-loading="loadingVersions"
+        :data="exportVersions"
+        row-key="id"
+        empty-text="暂无版本，请先在详情页上传模型文件"
+        max-height="400"
+      >
+        <el-table-column prop="version" label="版本号" min-width="100" />
+        <el-table-column label="ONNX 导出" min-width="220">
+          <template #default="{ row }">
+            <OnnxActions
+              v-if="row.status?.toLowerCase() === 'ready'"
+              :key="exportModel.id + '-' + row.id"
+              :model-id="String(exportModel.id)"
+              :version-id="row.id"
+            />
+            <span v-else>版本就绪后可导出</span>
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-dialog>
+
     <!-- 新建弹窗（含上传） -->
     <el-dialog
       v-model="dialogVisible"
@@ -730,12 +780,12 @@ onMounted(() => {
             :on-change="onFileChange"
             :on-remove="onFileRemove"
             :show-file-list="true"
-            accept=".pt,.pth,.onnx,.pb,.h5,.hl,.bin,.safetensors,.joblib,.pkl,.pickle"
+            accept=".tar,.tar.gz,.pt,.pth,.onnx,.pb,.h5,.hl,.bin,.safetensors,.joblib,.pkl,.pickle"
           >
             <el-button type="primary">选择模型文件</el-button>
             <template #tip>
               <div class="upload-tip">
-                支持 .pt/.pth/.onnx/.pb/.h5 等格式；大文件自动分片上传（16MB/片）
+                评测请上传单镜像 .tar 包，交付权重放入 /opt/aisys/weights/。也可上传 .pt、.pth 或 .onnx 用于导出。
               </div>
             </template>
           </el-upload>
