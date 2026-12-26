@@ -9,6 +9,7 @@ import com.aisys.evaluation.dto.EvaluationTaskDtos.EvaluationTaskCreateRequest;
 import com.aisys.evaluation.dto.EvaluationTaskDtos.EvaluationTaskResponse;
 import com.aisys.evaluation.mq.TaskStatusMessage;
 
+import com.aisys.evaluation.dto.WorkspaceDtos.Filter;
 import java.util.List;
 
 /**
@@ -20,7 +21,7 @@ public interface EvaluationTaskService {
 
     EvaluationTaskResponse getById(Long id);
 
-    PageResult<EvaluationTaskResponse> list(Long projectId, Long benchmarkId, String status, int page, int size);
+    PageResult<EvaluationTaskResponse> list(Filter filter, int page, int size);
 
     void delete(Long id);
 
@@ -28,13 +29,13 @@ public interface EvaluationTaskService {
 
     void stop(Long id);
 
-    void rerun(Long id);
+    Long rerun(Long id);
 
     List<EvaluationResultResponse> results(Long id);
 
     SamplePage samples(Long id, Long resultId, int page, int size);
 
-    List<LeaderboardEntry> leaderboard(Long benchmarkId, String sortBy);
+    List<LeaderboardEntry> leaderboard(Filter filter, String sortBy);
 
     ComparisonResponse comparison(List<Long> resultIds);
 

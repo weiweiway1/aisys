@@ -7,6 +7,7 @@ import {
   getEvaluationTaskResults,
   regenerateEvaluationReport
 } from "@/api/evaluation";
+import { getTask, type Task } from "@/api/evaluationWorkspace";
 import ArrowLeft from "~icons/ep/arrow-left";
 import Refresh from "~icons/ep/refresh";
 import Download from "~icons/ep/download";
@@ -19,6 +20,17 @@ defineOptions({ name: "EvaluationReport" });
 const route = useRoute();
 const router = useRouter();
 const taskId = computed(() => Number(route.params.id));
+const task = ref<Task>();
+watch(taskId, async id => {
+  task.value = undefined;
+  if (!id) return;
+  try {
+    const row = await getTask(id);
+    if (taskId.value === id) task.value = row;
+  } catch (error) {
+    ElMessage.error(error?.message || "无法获取执行信息");
+  }
+}, { immediate: true });
 
 // ---- 状态 ----
 const loading = ref(true);
@@ -150,7 +162,8 @@ function handleDownloadWord() {
 
 // ---- 返回列表 ----
 function goBack() {
-  router.push("/evaluation/tasks");
+  const { from, ...query } = route.query;
+  router.push({ path: from === "/evaluation/leaderboard" ? from : "/evaluation/tasks", query });
 }
 
 /** 格式化指标键名：top1_acc → Top-1 准确率 */
@@ -337,11 +350,15 @@ onUnmounted(() => {
 
 <template>
   <div class="report-page">
+    <p v-if="task?.run" class="mb-3 text-sm text-(--el-text-color-secondary)">
+      {{ task.run.projectName || "未归属项目" }} · {{ task.name }} · 第 {{ task.run.number }} 次执行
+      <span v-if="task.run.previousTaskId"> · 上一任务 #{{ task.run.previousTaskId }} {{ task.run.previousTaskName }}</span>
+    </p>
     <!-- 头部 -->
     <div class="header">
       <div class="header-left">
         <el-button :icon="useRenderIcon(ArrowLeft)" text @click="goBack"
-          >返回任务列表</el-button
+          >返回列表</el-button
         >
         <h2 class="title">测试结果报告</h2>
         <ElTag v-if="report" :type="(statusInfo as any).type" effect="dark">
@@ -350,7 +367,7 @@ onUnmounted(() => {
       </div>
       <div class="header-actions">
         <el-button
-          v-if="currentStatus !== 'generating'"
+          v-if="task && !task.run?.readOnly && currentStatus !== 'generating'"
           :loading="generating"
           :icon="useRenderIcon(Refresh)"
           @click="handleRegenerate"
@@ -398,13 +415,14 @@ onUnmounted(() => {
       <h3>
         {{ currentStatus === "pending" ? "暂无评测报告" : "报告生成失败" }}
       </h3>
-      <p v-if="currentStatus === 'pending'" class="empty-desc">
+      <p v-if="task?.run?.readOnly" class="empty-desc">当前记录为只读，暂时没有可用报告。</p>
+      <p v-else-if="currentStatus === 'pending'" class="empty-desc">
         评测完成后系统将自动生成分析报告。您也可以手动触发生成。
       </p>
       <p v-else-if="currentStatus === 'failed'" class="empty-desc error">
         {{ report?.errorMessage || "未知错误" }}
       </p>
-      <el-button type="primary" :loading="generating" @click="handleRegenerate">
+      <el-button v-if="task && !task.run?.readOnly" type="primary" :loading="generating" @click="handleRegenerate">
         立即生成报告
       </el-button>
     </div>

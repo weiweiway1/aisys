@@ -41,7 +41,10 @@ public class ReportEvidenceService {
     public Snapshot load(Long taskId, Long tenantId) {
         var task = tasks.selectByIdAndTenant(taskId, tenantId);
         if (task == null) throw new BusinessException(EvaluationErrorCode.EVALUATION_TASK_NOT_FOUND);
-        return new Snapshot(task, task.getBenchmarkId()==null ? null : benchmarks.selectByIdAndTenant(task.getBenchmarkId(),tenantId),
+        String saved = projects.snapshot(taskId, tenantId);
+        Benchmark benchmark = saved != null ? com.aisys.evaluation.service.RunHistory.restore(saved)
+                : task.getBenchmarkId()==null ? null : benchmarks.selectByIdAndTenant(task.getBenchmarkId(),tenantId);
+        return new Snapshot(task, benchmark,
                 task.getProjectId()==null ? null : projects.selectForReport(task.getProjectId(),tenantId),
                 results.selectByTaskId(taskId,tenantId), subtasks.selectByParentTaskId(taskId,tenantId));
     }

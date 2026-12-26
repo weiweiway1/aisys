@@ -8,7 +8,6 @@ import {
   createEvaluationTask,
   startEvaluationTask,
   getBenchmarkList,
-  getEvaluationReport,
   rerunEvaluationTask
 } from "@/api/evaluation";
 import { getModelList, getModelVersions } from "@/api/model";
@@ -18,13 +17,19 @@ import AddFill from "~icons/ri/add-circle-line";
 import Refresh from "~icons/ep/refresh";
 import VideoPlay from "~icons/ep/video-play";
 import Document from "~icons/ri/file-text-line";
-import { useRouter } from "vue-router";
+import { useRouter, useRoute } from "vue-router";
+import type { ProjectIndex, Scope } from "@/api/evaluationWorkspace";
+import TaskLinks from "../workspace/TaskLinks.vue";
 import { canViewReport, statusOf } from "../taskStatus";
 
 defineOptions({
   name: "EvaluationTasks" });
 
+const props = defineProps<{ index: ProjectIndex; scope: Scope }>();
+const route = useRoute();
 const router = useRouter();
+const projectId = ref<number>();
+const previousTaskId = ref<number>();
 const loading = ref(false);
 const dataList = ref<any[]>([]);
 const total = ref(0);
@@ -58,6 +63,11 @@ const columns: TableColumnList = [
     prop: "name",
     minWidth: 160,
     showOverflowTooltip: true
+  },
+  {
+    label: "所属项目",
+    minWidth: 125,
+    formatter: (row: any) => row.run?.projectName || "未归属项目"
   },
   {
     label: "评测集",
@@ -128,9 +138,14 @@ const columns: TableColumnList = [
               type: "primary",
               size: "small",
               icon: useRenderIcon(Document),
-              onClick: () => router.push(`/evaluation/report/${row.id}`)
+              onClick: () => router.push({ path: `/evaluation/report/${row.id}`, query: { ...route.query, from: route.path } })
             }, () => "查看测试结果")
           : null,
+        h(ElButton, { link: true, type: "primary", size: "small",
+          onClick: () => router.push({ path: "/evaluation/leaderboard", query: {
+            tab: "records", projectId: row.projectId, rootId: row.run?.rootId ?? row.id
+          }})
+        }, () => "记录"),
         // 启动 / 重新测试 按钮
         h(
           ElButton,
@@ -139,7 +154,7 @@ const columns: TableColumnList = [
             type: isTerminalStatus(row.status) ? "warning" : "primary",
             size: "small",
             loading: startLoading.value === row.id,
-            disabled:
+            disabled: row.run?.readOnly ||
               row.status?.toUpperCase() === "RUNNING" ||
               row.status?.toUpperCase() === "QUEUED",
             icon: useRenderIcon(VideoPlay),
@@ -156,6 +171,7 @@ const getList = async () => {
   loading.value = true;
   try {
     const res = await getEvaluationTaskList({
+      ...props.scope,
       page: query.page,
       size: query.size
     });
@@ -265,26 +281,40 @@ const resetForm = () => {
 
 const openDialog = async () => {
   resetForm();
+  projectId.value = props.index.items.find(p => p.id === props.scope.projectId && p.canExecute)?.id;
+  previousTaskId.value = Number(route.query.previous) || undefined;
   dialogVisible.value = true;
   // 并行加载下拉数据（已加载则刷新）
   await Promise.all([loadBenchmarks(), loadModelVersions()]);
 };
 
-const handleSubmit = async (formEl: FormInstance | undefined) => {
+const clearPrevious = () => {
+  if (route.query.previous && route.path === "/evaluation/tasks")
+    router.replace({ path: route.path, query: { ...route.query, previous: undefined } });
+};
+
+const handleSubmit = async (formEl: FormInstance | undefined, start = false) => {
+  if (!props.index.direct && !projectId.value) return ElMessage.warning("请先选择可执行的项目");
   if (!formEl) return;
   await formEl.validate(async valid => {
     if (!valid) return;
     submitLoading.value = true;
     try {
       const res = await createEvaluationTask({
+        projectId: projectId.value || undefined,
+        previousTaskId: previousTaskId.value || undefined,
         name: form.name,
         benchmarkId: form.benchmarkId as number,
         modelVersionIds: form.modelVersionIds
       });
       if (res?.code === 0) {
-        ElMessage.success("新建评测任务成功");
+        query.page = 1;
+        if (start) await handleStart(res.data);
+        else ElMessage.success("新建评测任务成功");
         dialogVisible.value = false;
-        getList();
+        if (route.query.previous || props.scope.seriesId || props.scope.projectId !== projectId.value || (props.scope.unassigned && projectId.value)) {
+          router.replace({ path: route.path, query: { projectId: projectId.value } });
+        } else if (!start) getList();
       } else {
         ElMessage.error(res?.message ?? "新建评测任务失败");
       }
@@ -307,17 +337,19 @@ const handleStart = (row: any) => {
     : startEvaluationTask(row.id);
   const actionName = isTerminalStatus(row.status) ? "重新测试" : "启动";
 
-  apiCall
+  return apiCall
     .then(res => {
       if (res?.code === 0) {
         ElMessage.success(`评测任务${actionName}成功`);
         getList();
       } else {
         ElMessage.error(res?.message ?? `评测任务${actionName}失败`);
+        getList();
       }
     })
     .catch((e: any) => {
       ElMessage.error(e?.message ?? `评测任务${actionName}失败`);
+      getList();
     })
     .finally(() => {
       startLoading.value = null;
@@ -326,6 +358,7 @@ const handleStart = (row: any) => {
 
 onMounted(() => {
   getList();
+  if (route.query.previous) { openDialog(); return; }
   // 预加载下拉数据（用于表格列中的名称渲染）
   Promise.all([loadBenchmarks(), loadModelVersions()]);
 });
@@ -334,7 +367,7 @@ onMounted(() => {
 <template>
   <div>
     <div class="w-full flex justify-between mb-4">
-      <div class="flex">
+      <div class="flex items-center flex-wrap">
         <el-button
           type="primary"
           :icon="useRenderIcon(AddFill)"
@@ -348,7 +381,7 @@ onMounted(() => {
       </div>
     </div>
 
-    <h2 class="mb-3 text-base font-semibold">测试记录管理</h2>
+    <el-alert v-if="!index.direct && !index.items.some(p => p.canExecute)" title="请先在项目管理中创建自测项目，或加入审核通过的平台项目。" type="info" :closable="false" class="mb-3" />
     <pure-table
       row-key="id"
       :loading="loading"
@@ -359,7 +392,7 @@ onMounted(() => {
       @page-current-change="onCurrentChange"
     >
       <template #empty>
-        <el-empty description="暂无测试记录" />
+        <el-empty description="暂无测试任务" />
       </template>
     </pure-table>
 
@@ -367,7 +400,8 @@ onMounted(() => {
     <el-dialog
       v-model="dialogVisible"
       title="新建测试任务"
-      :width="600"
+      @closed="clearPrevious"
+      width="min(600px, 95vw)"
       draggable
       destroy-on-close
     >
@@ -377,6 +411,7 @@ onMounted(() => {
         :rules="rules"
         label-width="110px"
       >
+        <TaskLinks v-model:project="projectId" v-model:previous="previousTaskId" :index="index" />
         <el-form-item label="任务名称" prop="name">
           <el-input
             v-model="form.name"
@@ -420,11 +455,13 @@ onMounted(() => {
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
         <el-button
-          type="primary"
           :loading="submitLoading"
           @click="handleSubmit(formRef)"
         >
-          确定
+          仅创建
+        </el-button>
+        <el-button type="primary" :loading="submitLoading" @click="handleSubmit(formRef, true)">
+          创建并启动
         </el-button>
       </template>
     </el-dialog>

@@ -16,6 +16,7 @@ public final class EvaluationTaskDtos {
 
     public record EvaluationTaskCreateRequest(
             Long projectId,
+            Long previousTaskId,
             @NotNull Long benchmarkId,
             @Size(max = 128) String name,
             @NotEmpty List<Long> modelVersionIds,
@@ -37,7 +38,8 @@ public final class EvaluationTaskDtos {
             Long createdBy,
             Instant createdAt,
             Instant updatedAt,
-            List<SubtaskSummary> subtasks
+            List<SubtaskSummary> subtasks,
+            WorkspaceDtos.Run run
     ) {}
 
     public record SubtaskSummary(

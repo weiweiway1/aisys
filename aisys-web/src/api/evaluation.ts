@@ -106,6 +106,8 @@ export const getEvaluationTaskList = (params?: {
 /** 新建评测任务 POST /api/v1/evaluation/tasks
  * body: { name, benchmarkId, modelVersionIds:[1] } */
 export const createEvaluationTask = (data: {
+  projectId?: number;
+  previousTaskId?: number;
   name: string;
   benchmarkId: number;
   modelVersionIds: Array<number>;
